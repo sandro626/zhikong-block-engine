@@ -1,0 +1,18 @@
+diff --git a/src/lib/tw-state-manager-hoc.jsx b/src/lib/tw-state-manager-hoc.jsx
+index d932397aa..6ed556f45 100644
+--- a/src/lib/tw-state-manager-hoc.jsx
++++ b/src/lib/tw-state-manager-hoc.jsx
+@@ -361,9 +361,10 @@ const TWStateManager = function (WrappedComponent) {
+                 });
+             }
+ 
+-            for (const extension of urlParams.getAll('extension')) {
+-                this.props.vm.extensionManager.loadExtensionURL(extension);
+-            }
++            // platform: ignore custom extension URLs from the address bar (patch 0003)
++            // for (const extension of urlParams.getAll('extension')) {
++            //     this.props.vm.extensionManager.loadExtensionURL(extension);
++            // }
+ 
+             const routerCallbacks = {
+                 onSetProjectId: this.onSetProjectId,

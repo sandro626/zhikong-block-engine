@@ -1,0 +1,12 @@
+diff --git a/src/reducers/vm.js b/src/reducers/vm.js
+index 2951caff4..403f9350f 100644
+--- a/src/reducers/vm.js
++++ b/src/reducers/vm.js
+@@ -7,6 +7,7 @@ const defaultVM = new VM();
+ defaultVM.setCompatibilityMode(true);
+ defaultVM.runtime.cloudOptions.limit = MAXIMUM_CLOUD_VARIABLES;
+ defaultVM.attachStorage(storage);
++window.__PLATFORM_VM = defaultVM; // platform: expose vm for bridge (patch 0002)
+ const initialState = defaultVM;
+ 
+ const reducer = function (state, action) {

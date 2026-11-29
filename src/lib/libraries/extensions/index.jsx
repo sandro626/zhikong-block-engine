@@ -55,7 +55,10 @@ import returnIcon from './custom/return.svg';
 import galleryIcon from './gallery/gallery.svg';
 import {APP_NAME} from '../../brand';
 
-export default [
+// platform: extension whitelist (patch 0004) — library pruned to pen + music
+const PLATFORM_WHITELIST = ['pen', 'music'];
+
+const ALL_EXTENSIONS = [
     {
         name: (
             <FormattedMessage
@@ -428,6 +431,8 @@ export default [
         // Not marked as incompatible with Scratch so that clicking on it doesn't show a prompt
     }
 ];
+
+export default ALL_EXTENSIONS.filter(ext => PLATFORM_WHITELIST.includes(ext.extensionId));
 
 export const galleryLoading = {
     name: (

@@ -1,0 +1,22 @@
+diff --git a/node_modules/scratch-vm/src/virtual-machine.js b/node_modules/scratch-vm/src/virtual-machine.js
+index 0be27fd6..f6168499 100644
+--- a/node_modules/scratch-vm/src/virtual-machine.js
++++ b/node_modules/scratch-vm/src/virtual-machine.js
+@@ -776,6 +776,17 @@ class VirtualMachine extends EventEmitter {
+         const customExtensionIDs = [];
+         const customExtensionURLs = [];
+         for (const extensionID of extensionIDs) {
++            // platform: whitelist filter (patch 0005) — skip non-whitelisted extensions
++            // before URL resolution / security prompts; record skipped ids for the bridge.
++            if (!['pen', 'music'].includes(extensionID)) {
++                if (typeof window !== 'undefined') {
++                    window.__PLATFORM_SKIPPED_EXTENSIONS = window.__PLATFORM_SKIPPED_EXTENSIONS || [];
++                    if (!window.__PLATFORM_SKIPPED_EXTENSIONS.includes(extensionID)) {
++                        window.__PLATFORM_SKIPPED_EXTENSIONS.push(extensionID);
++                    }
++                }
++                continue;
++            }
+             if (this.extensionManager.isExtensionLoaded(extensionID)) {
+                 // Already loaded
+             } else if (this.extensionManager.isBuiltinExtension(extensionID)) {

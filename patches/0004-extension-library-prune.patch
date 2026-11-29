@@ -1,0 +1,25 @@
+diff --git a/src/lib/libraries/extensions/index.jsx b/src/lib/libraries/extensions/index.jsx
+index ff06f2a56..a263d0587 100644
+--- a/src/lib/libraries/extensions/index.jsx
++++ b/src/lib/libraries/extensions/index.jsx
+@@ -55,7 +55,10 @@ import returnIcon from './custom/return.svg';
+ import galleryIcon from './gallery/gallery.svg';
+ import {APP_NAME} from '../../brand';
+ 
+-export default [
++// platform: extension whitelist (patch 0004) — library pruned to pen + music
++const PLATFORM_WHITELIST = ['pen', 'music'];
++
++const ALL_EXTENSIONS = [
+     {
+         name: (
+             <FormattedMessage
+@@ -429,6 +432,8 @@ export default [
+     }
+ ];
+ 
++export default ALL_EXTENSIONS.filter(ext => PLATFORM_WHITELIST.includes(ext.extensionId));
++
+ export const galleryLoading = {
+     name: (
+         <FormattedMessage

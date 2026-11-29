@@ -256,6 +256,9 @@ class Interface extends React.Component {
                         backpackVisible
                         backpackHost="_local_"
                         {...props}
+                        // platform (patch 0001): no file menu, no title editing
+                        canManageFiles={false}
+                        canEditTitle={false}
                     />
                     {isHomepage ? (
                         <React.Fragment>

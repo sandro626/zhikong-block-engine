@@ -1,0 +1,26 @@
+diff --git a/src/playground/editor.jsx b/src/playground/editor.jsx
+index 477ddebbb..a785d8f23 100644
+--- a/src/playground/editor.jsx
++++ b/src/playground/editor.jsx
+@@ -20,5 +20,7 @@ import React from 'react';
+ 
+ import Interface from './render-interface.jsx';
+ import render from './app-target';
++import {initBridge} from '../platform/bridge'; // platform (patch 0001)
+ 
+ render(<Interface />);
++initBridge(); // platform: start postMessage bridge after render
+diff --git a/src/playground/render-interface.jsx b/src/playground/render-interface.jsx
+index 8f417c7ee..067170854 100644
+--- a/src/playground/render-interface.jsx
++++ b/src/playground/render-interface.jsx
+@@ -256,6 +256,9 @@ class Interface extends React.Component {
+                         backpackVisible
+                         backpackHost="_local_"
+                         {...props}
++                        // platform (patch 0001): no file menu, no title editing
++                        canManageFiles={false}
++                        canEditTitle={false}
+                     />
+                     {isHomepage ? (
+                         <React.Fragment>

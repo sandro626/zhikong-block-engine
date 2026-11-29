@@ -7,6 +7,7 @@ const defaultVM = new VM();
 defaultVM.setCompatibilityMode(true);
 defaultVM.runtime.cloudOptions.limit = MAXIMUM_CLOUD_VARIABLES;
 defaultVM.attachStorage(storage);
+window.__PLATFORM_VM = defaultVM; // platform: expose vm for bridge (patch 0002)
 const initialState = defaultVM;
 
 const reducer = function (state, action) {
