@@ -1,0 +1,5 @@
+scratch-gui 9cd47f1d451aff980f41de6038df15a7547a4580 (2026-11-28, package version 3.2.37)
+scratch-vm 2581df398903fc680ce8b7838c73f2f02d675084 (2.1.46, package-lock resolved)
+scratch-blocks a07fa8f7e65ff4c54a15034c4cea1e53935898a1 (package-lock resolved)
+scratch-render 655edeb5a7b107aa26fb02a3beb0bbcfb8c350ff (package-lock resolved)
+基点说明：TurboWarp/scratch-gui 无 release tag（部署式发版），以 commit SHA 钉死；依赖经 package-lock.json 锁 SHA。
