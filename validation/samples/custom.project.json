@@ -1,0 +1,20 @@
+{
+  "targets": [
+    {"isStage": true, "name": "Stage", "variables": {}, "lists": {}, "broadcasts": {},
+     "blocks": {}, "comments": {}, "currentCostume": 0,
+     "costumes": [{"name": "空白背景", "md5ext": "cd21514d0531fdffb23113a50a5181d3.png", "assetId": "cd21514d0531fdffb23113a50a5181d3", "dataFormat": "png"}],
+     "sounds": [], "volume": 100, "layerOrder": 0, "tempo": 60, "videoTransparency": 50, "videoState": "on", "textToSpeechLanguage": null},
+    {"isStage": false, "name": "小猫", "variables": {}, "lists": {}, "broadcasts": {},
+     "blocks": {
+       "h1": {"opcode": "event_whenflagclicked", "next": "c1", "parent": null, "inputs": {}, "fields": {}, "topLevel": true, "shadow": false, "x": 50, "y": 50},
+       "c1": {"opcode": "myext_dostuff", "next": "m1", "parent": "h1", "inputs": {"AMOUNT": [1, [4, 3]]}, "fields": {}, "topLevel": false, "shadow": false},
+       "m1": {"opcode": "motion_movesteps", "next": null, "parent": "c1", "inputs": {"STEPS": [1, [4, 10]]}, "fields": {}, "topLevel": false, "shadow": false}
+     },
+     "comments": {}, "currentCostume": 0,
+     "costumes": [{"name": "造型1", "md5ext": "09dc888b0b3df93bc947a409983d4d47.svg", "assetId": "09dc888b0b3df93bc947a409983d4d47", "dataFormat": "svg", "rotationCenterX": 48, "rotationCenterY": 50}],
+     "sounds": [], "volume": 100, "layerOrder": 1}
+  ],
+  "monitors": [], "extensions": [],
+  "extensionURLs": {"myext": "https://example.com/myext.js"},
+  "meta": {"semver": "3.0.0", "vm": "0.2.0", "agent": "platform-validation"}
+}

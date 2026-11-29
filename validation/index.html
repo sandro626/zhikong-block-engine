@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-cn">
+<head>
+<meta charset="utf-8">
+<title>积木编程 — 技术验证台</title>
+<style>
+ body{font-family:system-ui;margin:0;display:flex;height:100vh}
+ #panel{width:330px;min-width:280px;max-width:520px;padding:12px;box-sizing:border-box;
+        overflow-y:auto;border-right:1px solid #ccc}
+ #panel button{display:block;width:100%;margin:4px 0;padding:6px}
+ #frame{flex:1;border:0}
+ table{border-collapse:collapse;font-size:12px}
+ td,th{border:1px solid #999;padding:2px 5px}
+ #log{white-space:pre-wrap;font-size:11px;background:#f6f6f6;padding:6px;max-height:45vh;overflow:auto}
+</style>
+</head>
+<body>
+<div id="panel">
+  <b>技术验证台（8602 → 引擎 8603/editor.html）</b>
+  <button onclick="measureFirstPaint()">第 3 项：首屏计时（重载 iframe 到 ready）</button>
+  <button onclick="measureLoop(5)">第 4 项：全回路 x5（取稿往返+整份重载，不含 LLM）</button>
+  <button onclick="measureLayout()">第 5 项：布局量法（330px 对话栏形态）</button>
+  <button onclick="loadSample('pen.project.json')">第 1 项：载入画笔作品（应照常运行）</button>
+  <button onclick="loadSample('translate.project.json')">第 1 项：载入翻译作品（积木不运行、后半照跑）</button>
+  <button onclick="loadSample('custom.project.json')">第 1 项：载入自定义扩展作品（不加载、不弹询问）</button>
+  <button onclick="roundTrip()">第 6 项：取回作品（载入→取回→比对积木数）</button>
+  <table id="results"><tr><th>项</th><th>结果</th></tr></table>
+  <div id="log"></div>
+</div>
+<iframe id="frame" src="http://localhost:8603/editor.html?locale=zh-cn"></iframe>
+<script>
+const ENGINE = 'http://localhost:8603/editor.html';
+let seq = 0; const pending = new Map(); let readyAt = null;
+const t0 = performance.now();
+window.addEventListener('message', ev => {
+  if (ev.origin !== 'http://localhost:8603') return;
+  const m = ev.data || {};
+  if (m.type === 'ready') { readyAt = performance.now(); log('引擎 ready'); }
+  if (m.seq !== undefined && pending.has(String(m.seq))) pending.get(String(m.seq))(m);
+  if (m.type === 'projectChanged') log('projectChanged');
+});
+function send(type, payload) {
+  return new Promise(resolve => {
+    const s = ++seq; payload.seq = s;
+    pending.set(String(s), resolve);
+    document.getElementById('frame').contentWindow.postMessage(Object.assign({type}, payload), 'http://localhost:8603');
+  });
+}
+function waitReady(timeout = 30000) {
+  return new Promise((resolve, reject) => {
+    if (readyAt !== null) return resolve(readyAt - t0);
+    const timer = setTimeout(() => reject(new Error('ready 超时')), timeout);
+    const on = r => { clearTimeout(timer); resolve(r); };
+    window.addEventListener('message', ev => { if (ev.origin === 'http://localhost:8603' && ev.data.type === 'ready') on(performance.now() - t0); }, {once: true});
+  });
+}
+function row(name, value) {
+  const tr = document.createElement('tr'); const td1 = document.createElement('td');
+  const td2 = document.createElement('td'); td1.textContent = name; td2.textContent = value;
+  tr.append(td1, td2); document.getElementById('results').append(tr);
+}
+function log(msg) { document.getElementById('log').textContent += msg + '\n'; }
+async function fetchSample(name) { return (await (await fetch('./samples/' + name)).text()); }
+
+async function measureFirstPaint() {
+  const start = performance.now(); readyAt = null;
+  document.getElementById('frame').src = ENGINE + '?locale=zh-cn&r=' + Math.random();
+  await waitReady();
+  row('首屏', Math.round(performance.now() - start) + ' ms（合格：≤10000）');
+}
+async function measureLoop(n) {
+  const times = [];
+  for (let i = 0; i < n; i++) {
+    const start = performance.now();
+    const pj = await send('requestProject', {});            // 取稿往返
+    const r = await send('loadProject', {projectJson: pj.projectJson}); // 整份重载
+    if (!r.ok) { row('全回路', '第 ' + (i + 1) + ' 次失败：' + (r.error || '')); return; }
+    times.push(Math.round(performance.now() - start));
+  }
+  row('全回路 x' + n, times.join(', ') + ' ms（合格：≤3000）');
+}
+async function measureLayout() {
+  const r = await send('layoutProbe', {});
+  row('布局', '舞台 ' + r.stage.w + 'x' + r.stage.h + '（线 480x360）/ 积木区 ' + r.blocksArea.w + 'px（线 400）');
+  log('视口 ' + innerWidth + '，对话 330 → 记录刚好合格的最小屏幕宽度');
+}
+async function loadSample(name) {
+  const r = await send('loadProject', {projectJson: await fetchSample(name)});
+  row('载入 ' + name, r.ok ? 'ok；未识别积木 ' + r.unrecognizedBlockCount + '；跳过 ' +
+      JSON.stringify(r.skippedExtensions) : '失败：' + r.error);
+}
+async function roundTrip() {
+  const pj = await send('requestProject', {});
+  const back = JSON.parse(pj.projectJson);
+  const n = back.targets.reduce((a, t) => a + Object.values(t.blocks).filter(b => !Array.isArray(b)).length, 0);
+  row('取回', 'ok；取回积木数 ' + n + '；顶层 extensions=' + JSON.stringify(back.extensions));
+}
+log('页面就绪，等待引擎 ready…');
+</script>
+</body>
+</html>

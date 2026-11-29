@@ -20,16 +20,22 @@ function getVM () { return window.__PLATFORM_VM || null; }
 
 function countUnrecognized (vm) {
     // 引擎口径：opcode 未登记进 runtime 原语表的积木数（vm.runtime._primitives）。
+    // 两个登记口径以外的合法形态不算未识别：帽子积木登记在 _hats；shadow=true 的是
+    // 输入占位（text/math_number 等），sb3 反序列化会把内联输入物化成 shadow 块。
     // 若钉死版本上 _primitives 不可用，改用同义的登记表并把结论记进验证报告第 6 行。
     const registered = vm.runtime && vm.runtime._primitives ? Object.keys(vm.runtime._primitives) : null;
     if (!registered) return -1; // 报不出来：按设计第 288 行的替代办法办
     const set = new Set(registered);
+    const hats = new Set(vm.runtime && vm.runtime._hats ? Object.keys(vm.runtime._hats) : []);
     let n = 0;
     for (const target of vm.runtime.targets || []) {
-        for (const id of Object.keys(target.blocks || {})) {
-            const block = target.blocks.getBlock(id);
-            if (!block) continue;
-            if (block.opcode && !set.has(block.opcode)) n++;
+        const container = target.blocks;
+        if (!container || !container._blocks) continue;
+        for (const id of Object.keys(container._blocks)) {
+            const block = container._blocks[id];
+            if (!block || !block.opcode || block.shadow) continue;
+            if (set.has(block.opcode) || hats.has(block.opcode)) continue;
+            n++;
         }
     }
     return n;
@@ -46,6 +52,7 @@ function onMessage (ev) {
     const vm = getVM();
     const data = ev.data || {};
     if (data.type === 'loadProject' && vm) {
+        window.__PLATFORM_SKIPPED_EXTENSIONS = []; // platform: 跳过名单按次报告，不跨载入累积
         vm.loadProject(data.projectJson)
             .then(() => post({
                 type: 'loadResult', seq: data.seq, ok: true,

@@ -492,6 +492,19 @@ class Blocks extends React.Component {
                 error.message = `Workspace Update Error: ${error.message}`;
             }
             log.error(error);
+            // platform (patch 0006): 未知 opcode 的积木会让 domToWorkspace 半途抛错。
+            // 残留在工作区的半建块会在下一次 workspace.clear() 时带事件被 dispose，
+            // 延迟 flush 的 delete 事件在 blockListener 重挂后落地，把 vm.loadProject
+            // 刚建好的积木一并抹掉（「取回积木数 0」的根因）。这里以无事件方式清掉
+            // 残留，并丢弃半建过程已入队的事件，VM 侧数据保持 loadProject 的权威状态。
+            const Events = this.ScratchBlocks.Events;
+            Events.disable();
+            try {
+                Events.FIRE_QUEUE_.length = 0;
+                this.workspace.clear();
+            } finally {
+                Events.enable();
+            }
         }
         this.workspace.addChangeListener(this.props.vm.blockListener);
 

@@ -46,7 +46,8 @@ import {APP_NAME} from '../lib/brand.js';
 
 import styles from './interface.css';
 
-const isInvalidEmbed = window.parent !== window;
+// platform (patch 0001): 平台设计上以 iframe 嵌入自托管编辑器，TW 的防盗嵌守卫会误伤，放行
+const isInvalidEmbed = false;
 
 const handleClickAddonSettings = addonId => {
     // addonId might be a string of the addon to focus on, undefined, or an event (treat like undefined)
