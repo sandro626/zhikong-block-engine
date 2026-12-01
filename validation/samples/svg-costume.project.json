@@ -1,0 +1,97 @@
+{
+  "targets": [
+    {
+      "isStage": true,
+      "name": "Stage",
+      "variables": {},
+      "lists": {},
+      "broadcasts": {},
+      "blocks": {},
+      "comments": {},
+      "currentCostume": 0,
+      "costumes": [
+        {
+          "name": "空白背景",
+          "md5ext": "cd21514d0531fdffb22204e0ec5ed84a.svg",
+          "assetId": "cd21514d0531fdffb22204e0ec5ed84a",
+          "dataFormat": "svg",
+          "rotationCenterX": 240,
+          "rotationCenterY": 180
+        }
+      ],
+      "sounds": [],
+      "volume": 100,
+      "layerOrder": 0,
+      "tempo": 60,
+      "videoTransparency": 50,
+      "videoState": "on",
+      "textToSpeechLanguage": null
+    },
+    {
+      "isStage": false,
+      "name": "代码画",
+      "variables": {},
+      "lists": {},
+      "broadcasts": {},
+      "blocks": {
+        "h1": {
+          "opcode": "event_whenflagclicked",
+          "next": "s1",
+          "parent": null,
+          "inputs": {},
+          "fields": {},
+          "shadow": false,
+          "topLevel": true,
+          "x": 50,
+          "y": 50
+        },
+        "s1": {
+          "opcode": "looks_say",
+          "next": null,
+          "parent": "h1",
+          "inputs": {
+            "MESSAGE": [
+              1,
+              [
+                10,
+                "代码画造型通过素材检查"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        }
+      },
+      "comments": {},
+      "currentCostume": 0,
+      "costumes": [
+        {
+          "name": "程序生成星形",
+          "md5ext": "9c713729a7ecd35ce96a30a897fd8d87.svg",
+          "assetId": "9c713729a7ecd35ce96a30a897fd8d87",
+          "dataFormat": "svg",
+          "rotationCenterX": 60,
+          "rotationCenterY": 60
+        }
+      ],
+      "sounds": [],
+      "volume": 100,
+      "layerOrder": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "size": 100,
+      "direction": 90,
+      "draggable": false,
+      "rotationStyle": "all around"
+    }
+  ],
+  "monitors": [],
+  "extensions": [],
+  "meta": {
+    "semver": "3.0.0",
+    "vm": "2.1.46",
+    "agent": "platform-validation"
+  }
+}

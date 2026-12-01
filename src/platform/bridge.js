@@ -63,9 +63,61 @@ function onMessage (ev) {
     } else if (data.type === 'requestProject' && vm) {
         post({ type: 'projectPayload', seq: data.seq, projectJson: vm.toJSON() });
     } else if (data.type === 'requestStageSnapshot' && vm) {
-        const canvas = vm.runtime && vm.runtime.renderer && vm.runtime.renderer.canvas;
-        if (canvas) post({ type: 'stageSnapshot', seq: data.seq, dataUrl: canvas.toDataURL('image/png') });
-    } else if (data.type === 'layoutProbe') {
+        const renderer = vm.runtime && vm.runtime.renderer;
+        const canvas = renderer && renderer.canvas;
+        if (canvas && renderer) {
+            // scratch-render 的 WebGL 上下文没开 preserveDrawingBuffer，帧呈现后缓冲被清空，
+            // 直接 toDataURL 读回全透明。正规路径 requestSnapshot 走下一帧 RAF，而窗口被
+            // 遮挡时 RAF 暂停、回调停摆；改为手动置脏同步重绘（绕开 draw 的 !dirty 早退），
+            // 并在同一任务里读取（呈现前的缓冲仍有效）。
+            renderer.dirty = true;
+            renderer.draw();
+            // alpha:true 下无背景的像素是透明的；铺白底产出不透明 PNG（封面/证据图直接可用）。
+            const out = document.createElement('canvas');
+            out.width = canvas.width; out.height = canvas.height;
+            const g = out.getContext('2d');
+            g.fillStyle = '#ffffff';
+            g.fillRect(0, 0, out.width, out.height);
+            g.drawImage(canvas, 0, 0);
+            post({ type: 'stageSnapshot', seq: data.seq, dataUrl: out.toDataURL('image/png') });
+        }
+    } else if (data.type === 'setAssetHost' && vm) {
+        // 验证台专用（第 8/11 项）：生产接线走 GUI assetHost prop（project-fetcher-hoc），
+        // 这里走同一 storage 单例的同一方法注入，等价验证素材装载链路。
+        const storage = vm.runtime && vm.runtime.storage;
+        if (storage && typeof storage.setAssetHost === 'function') {
+            storage.setAssetHost(data.host);
+            post({ type: 'ack', seq: data.seq, ok: true });
+        } else {
+            post({ type: 'ack', seq: data.seq, ok: false, error: 'storage 不可用' });
+        }
+    } else if (data.type === 'registerAsset' && vm) {
+        // 验证台专用（第 8 项）：把程序生成的资产注入 storage 内建缓存
+        //（与 cacheDefaultProject 同机制，同源零请求），验证代码画形状过素材检查。
+        const storage = vm.runtime && vm.runtime.storage;
+        if (!storage || !storage.AssetType || !storage.DataFormat || !storage.cache) {
+            post({ type: 'ack', seq: data.seq, ok: false, error: 'storage 不可用' });
+        } else {
+            try {
+                const bin = atob(data.dataBase64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const id = storage.cache(
+                    storage.AssetType[data.assetType],
+                    storage.DataFormat[data.dataFormat],
+                    bytes,
+                    data.assetId
+                );
+                post({ type: 'ack', seq: data.seq, ok: true, assetId: id });
+            } catch (e) {
+                post({ type: 'ack', seq: data.seq, ok: false, error: String(e) });
+            }
+        }
+    } else if (data.type === 'greenFlag' && vm) {
+        // 验证台专用（第 12/13 项）：跑绿旗观察扩展运行与外连。
+        try { vm.greenFlag(); post({ type: 'ack', seq: data.seq, ok: true }); }
+        catch (e) { post({ type: 'ack', seq: data.seq, ok: false, error: String(e) }); }
+    } else if (data.type === 'requestStageSnapshot' && vm) {
         const stage = document.querySelector('[class*="stage_"]');
         const gui = document.querySelector('[class*="gui_stage-and-target-wrapper"]');
         const blocks = document.querySelector('[class*="blocks_blocks"]');

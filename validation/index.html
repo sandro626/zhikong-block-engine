@@ -24,8 +24,16 @@
   <button onclick="loadSample('translate.project.json')">第 1 项：载入翻译作品（积木不运行、后半照跑）</button>
   <button onclick="loadSample('custom.project.json')">第 1 项：载入自定义扩展作品（不加载、不弹询问）</button>
   <button onclick="roundTrip()">第 6 项：取回作品（载入→取回→比对积木数）</button>
+  <button onclick="item8()">第 8 项：代码画造型过素材检查 + 快照</button>
+  <button onclick="item11()">第 11 项：跨源素材载入（8602 自家存储）+ 快照</button>
+  <button onclick="loadSample('music.project.json')">第 12 项：载入音乐作品（外连观察）</button>
+  <button onclick="greenFlag()">第 12/13 项：当前作品跑绿旗</button>
+  <button onclick="loadSample('scratch-pen.sb3')">第 13a 项：载入 Scratch 格式 sb3（带画笔）</button>
+  <button onclick="loadSample('scratch-nopen.sb3')">第 13a 项：载入 Scratch 格式 sb3（不带扩展）</button>
+  <button onclick="loadSample('procedures-return.project.json')">第 13b 项：载入带返回值自制积木作品</button>
   <table id="results"><tr><th>项</th><th>结果</th></tr></table>
   <div id="log"></div>
+  <div>快照：<img id="snap" alt="舞台快照" style="max-width:100%;border:1px solid #ccc;background:#eee"></div>
 </div>
 <iframe id="frame" src="http://localhost:8603/editor.html?locale=zh-cn"></iframe>
 <script>
@@ -85,12 +93,44 @@ async function measureLayout() {
   log('视口 ' + innerWidth + '，对话 330 → 记录刚好合格的最小屏幕宽度');
 }
 async function loadSample(name) {
-  const r = await send('loadProject', {projectJson: await fetchSample(name)});
+  let payload;
+  if (name.endsWith('.sb3')) {
+    payload = await (await fetch('./samples/' + name)).arrayBuffer(); // sb3 走 zip 路径
+  } else {
+    payload = await fetchSample(name);
+  }
+  const r = await send('loadProject', {projectJson: payload});
   row('载入 ' + name, r.ok ? 'ok；未识别积木 ' + r.unrecognizedBlockCount + '；跳过 ' +
-      JSON.stringify(r.skippedExtensions) : '失败：' + r.error);
+      JSON.stringify(r.skippedExtensions) : '失败：' + (r.error || JSON.stringify(r).slice(0, 120)));
+  return r;
+}
+async function snapshot() {
+  const r = await send('requestStageSnapshot', {});
+  const img = document.getElementById('snap');
+  if (r && r.dataUrl) { img.src = r.dataUrl; return 'ok，' + r.dataUrl.length + ' 字节 dataUrl'; }
+  return '失败：' + (r && r.error ? r.error : JSON.stringify(r).slice(0, 120));
+}
+async function item8() {
+  const b64 = (await (await fetch('./samples/svg-costume.asset.b64')).text()).trim();
+  const reg = await send('registerAsset', {assetType: 'ImageVector', dataFormat: 'SVG',
+    dataBase64: b64, assetId: '9c713729a7ecd35ce96a30a897fd8d87'});
+  if (!reg.ok) { row('第 8 项', '注入失败：' + reg.error); return; }
+  const r = await loadSample('svg-costume.project.json');
+  if (r.ok) row('第 8 项快照', await snapshot());
+}
+async function item11() {
+  const h = await send('setAssetHost', {host: 'http://localhost:8602'});
+  if (!h.ok) { row('第 11 项', 'setAssetHost 失败：' + h.error); return; }
+  const r = await loadSample('cross-origin.project.json');
+  if (r.ok) row('第 11 项快照', await snapshot()); // 快照成功 = canvas 未被跨源污染
+}
+async function greenFlag() {
+  const r = await send('greenFlag', {});
+  row('绿旗', r.ok ? '已触发（观察舞台行为 + 网络面板）' : '失败：' + r.error);
 }
 async function roundTrip() {
   const pj = await send('requestProject', {});
+  window.__lastProjectJson = pj.projectJson; // 第 13c 项：导出给官方编辑器互验
   const back = JSON.parse(pj.projectJson);
   const n = back.targets.reduce((a, t) => a + Object.values(t.blocks).filter(b => !Array.isArray(b)).length, 0);
   row('取回', 'ok；取回积木数 ' + n + '；顶层 extensions=' + JSON.stringify(back.extensions));

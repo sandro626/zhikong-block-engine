@@ -39,7 +39,9 @@ const base = {
         port: process.env.PORT || 8601,
         headers: {
             // Enable SharedArrayBuffer
-            'Document-Isolation-Policy': 'isolate-and-credentialless'
+            'Document-Isolation-Policy': 'isolate-and-credentialless',
+            // dev 期禁缓存：bundle 改动后 iframe 重载必须拿到新代码（验证台反复量测的刚需）
+            'Cache-Control': 'no-store'
         },
         // allows ROUTING_STYLE=wildcard to work properly
         historyApiFallback: {
