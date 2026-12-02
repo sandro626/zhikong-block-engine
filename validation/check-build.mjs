@@ -57,6 +57,6 @@ assert.ok(!js.includes('windchimes.turbowarp.org'), '统计上报的端点在包
 // 5. 入口页：不引第三方主机，标题是平台品牌名。致谢页保留上游项目的署名与许可链接，不在此列。
 const html = readFileSync(join(BUILD, 'platform.html'), 'utf8');
 assert.ok(!/scratch\.mit\.edu|turbowarp\.org/.test(html), 'platform.html 残留第三方主机');
-assert.ok(html.includes('<title>积木编程</title>'), '标题不是平台品牌名');
+assert.ok(html.includes('<title>智控</title>'), '标题不是平台品牌名');
 
 console.log(`check-build ok: ${BUILD}`);

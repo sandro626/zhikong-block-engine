@@ -10,7 +10,7 @@ import {spawnSync} from 'node:child_process';
 const SCRIPT = new URL('../validation/check-build.mjs', import.meta.url).pathname;
 const ORIGINS = 'https://platform.example.com';
 const PRODUCTION_MARKERS = ['loadProject', 'requestProject', 'requestStageSnapshot', 'projectPayload', 'stageSnapshot'];
-const ENTRY = '<!doctype html><html><head><title>积木编程</title></head><body></body></html>';
+const ENTRY = '<!doctype html><html><head><title>智控</title></head><body></body></html>';
 
 // 一份恰好合格的假产物：两个页面、一个脚本块（含全部生产通道标记与平台来源白名单）。
 const passing = () => ({
@@ -143,7 +143,7 @@ test('入口页引第三方主机、或标题不是平台品牌名，都不通�
     linked['platform.html'] = ENTRY.replace('</body>', '<a href="https://scratch.mit.edu/">x</a></body>');
     fails(build(linked), 'platform.html 残留第三方主机');
     const unbranded = passing();
-    unbranded['platform.html'] = ENTRY.replace('积木编程', 'TurboWarp');
+    unbranded['platform.html'] = ENTRY.replace('智控', 'TurboWarp');
     fails(build(unbranded), '标题不是平台品牌名');
     // 致谢页保留上游署名与许可链接（补丁 0010）
     const credited = passing();

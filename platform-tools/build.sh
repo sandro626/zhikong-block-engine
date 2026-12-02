@@ -6,7 +6,7 @@
 #   ./platform-tools/build.sh
 # 可选：PLATFORM_ASSET_HOST（素材宿主；留空 = 回落到绝对的同源地址 window.location.origin，
 #       由站点把 /internalapi/asset/ 反代到存储。不能是空串：素材默认先在 worker 里取，相对地址在 worker 里解析不了）、
-#       PLATFORM_APP_NAME（默认 积木编程）、NO_INSTALL=1（跳过 npm ci，本机已装依赖时用）。
+#       PLATFORM_APP_NAME（默认 智控）、NO_INSTALL=1（跳过 npm ci，本机已装依赖时用）。
 # 统计上报（ENABLE_WINDCHIMES）在本脚本里永不设置，产物自检会查它的端点不在包里。
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -55,7 +55,7 @@ fi
 # 默认作品先于 webpack 生成：sb3 在构建期被打进 bundle；清单给后端仓样例测试用。
 node platform-tools/build-default-project.mjs --emit-manifest validation/builtin-assets.json
 export NODE_ENV=production
-export PLATFORM_APP_NAME="${PLATFORM_APP_NAME:-积木编程}"
+export PLATFORM_APP_NAME="${PLATFORM_APP_NAME:-智控}"
 npm run build
 node validation/check-build.mjs build
 echo "done: build/ ($(du -sh build | cut -f1))"
