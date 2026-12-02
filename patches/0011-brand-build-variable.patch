@@ -1,0 +1,11 @@
+diff --git a/src/lib/brand.js b/src/lib/brand.js
+index 8aba8e183..9043b6513 100644
+--- a/src/lib/brand.js
++++ b/src/lib/brand.js
+@@ -1,5 +1,5 @@
+ // Legacy export format because this is used by some build-time scripts stuck in the past.
+ // eslint-disable-next-line import/no-commonjs
+ module.exports = {
+-    APP_NAME: 'TurboWarp'
++    APP_NAME: process.env.PLATFORM_APP_NAME || 'TurboWarp'
+ };
