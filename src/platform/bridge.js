@@ -1,5 +1,9 @@
 // 平台与引擎之间的通话层。消息定义见平台仓 Phase 0 计划「消息标识符定名」。
 // 来源校验：只接收允许的平台来源；回复只发给已验证的来源（ready 用 '*' 首播）。
+// 父 → 引擎：loadProject / requestProject / requestStageSnapshot / setAssetHost（生产走 GUI prop）
+//   + assetTicket（回带引擎 requestAssetTicket 的 seq，素材上传票，见下方「素材上传票」段）。
+// 引擎 → 父：ready / projectPayload / loadResult / stageSnapshot / projectChanged
+//   + requestAssetTicket（上传素材前要票，src/lib/storage.js 取用）。
 // ready 的含义：VM 已建好，且界面已停在「正在展示作品」。界面启动时自己也在载入默认作品，
 // 在那之前把平台的作品载进去，两份会交错；所以 ready 之前平台不要发 loadProject（发了也会等）。
 const PLATFORM_ORIGINS = (process.env.PLATFORM_ORIGINS ||
@@ -55,6 +59,31 @@ const dropPendingChanged = () => {
     clearTimeout(changedTimer);
     changedTimer = null;
 };
+
+// —— 素材上传票（block-assets 上传鉴权）——
+// 引擎 iframe 拿不到平台的 Authorization 头（scratch-storage 的上传请求只有 URL 可控），平台又是
+// Bearer/票制而非 cookie 制。上传前由平台宿主页面用平台 JWT 换一张仅限 block-assets、短时效的上传票
+// （平台仓 POST /block-assets/upload-ticket 签发），引擎把它拼进上传 URL 的 query（src/lib/storage.js）。
+// 请求挂 pending 表按 seq 配对，10 秒不回按失败结算（与 ready/loadResult 的既有形状一致）。
+// 注意：这是生产通道，不进「验证通道」分支（那支在生产构建里是死代码）。
+const assetTicketRequests = new Map();
+let assetTicketSeq = 0;
+const ASSET_TICKET_TIMEOUT_MS = 10000;
+
+const requestAssetTicket = () => new Promise((resolve, reject) => {
+    if (!platformOrigin) {
+        reject(new Error('平台来源未验证，无法请求上传票'));
+        return;
+    }
+    assetTicketSeq += 1;
+    const seq = assetTicketSeq;
+    const timer = setTimeout(() => {
+        assetTicketRequests.delete(seq);
+        reject(new Error(`上传票响应超时（${ASSET_TICKET_TIMEOUT_MS}ms）`));
+    }, ASSET_TICKET_TIMEOUT_MS);
+    assetTicketRequests.set(seq, {resolve, reject, timer});
+    post({type: 'requestAssetTicket', seq});
+});
 
 const getVM = () => window.__PLATFORM_VM || null;
 
@@ -414,6 +443,15 @@ const onMessage = ev => {
         // 一次只载一份。vm.loadProject 没有并发保护（先清场，装完素材再把角色追加进运行时），
         // 两份交错会把两套角色留在台上，或者让平台这份被悄悄盖掉。
         afterCurrentLoads(() => loadProject(data));
+    } else if (data.type === 'assetTicket') {
+        // 平台回的上传票（对应 requestAssetTicket 的 seq）：结算挂起的请求；成败都回——
+        // 失败回 ticket:null，取票方立即报「平台没有返回上传票」，不必等超时。
+        const entry = assetTicketRequests.get(data.seq);
+        if (entry) {
+            assetTicketRequests.delete(data.seq);
+            clearTimeout(entry.timer);
+            entry.resolve(typeof data.ticket === 'string' && data.ticket ? data.ticket : null);
+        }
     } else if (data.type === 'requestProject' && getVM()) {
         // 读作品的请求同样排在在途载入之后：清场到一半的 VM 存下来是一份空作品。
         // vm.toJSON() 返回 JSON 字符串（sb3.serialize 再 stringify），而通话层契约是作品对象
@@ -453,4 +491,4 @@ const initBridge = options => {
     }, POLL_MS);
 };
 
-export {initBridge};
+export {initBridge, requestAssetTicket};

@@ -228,7 +228,7 @@ async function boot ({prod = false, elements = {}, vmReady = true, gui = 'defaul
     const browser = installBrowser(elements, dom);
     const log = []; // 闸门与 VM 的调用都记在这里，断言先后顺序
     process.env.NODE_ENV = prod ? 'production' : 'test';
-    const {initBridge} = await import(`../src/platform/bridge.js?case=${++caseNo}`);
+    const {initBridge, requestAssetTicket} = await import(`../src/platform/bridge.js?case=${++caseNo}`);
     const vm = makeVM(browser.makeCanvas(), log);
     const gate = gui === 'default' ? makeGate(log, {ready}) : gui;
     if (vmReady) window.__PLATFORM_VM = vm;
@@ -245,7 +245,7 @@ async function boot ({prod = false, elements = {}, vmReady = true, gui = 'defaul
         browser.deliver(ORIGIN, Object.assign({type, seq: 7}, payload));
         await settle();
     };
-    return {vm, gate, log, sent: browser.sent, deliver, settle, fire: browser.deliver};
+    return {vm, gate, log, sent: browser.sent, deliver, settle, fire: browser.deliver, requestAssetTicket};
 }
 
 afterEach(() => {
@@ -778,4 +778,81 @@ test('生产构建：生产通道照常', async () => {
     assert.equal(vm.loads[0].json.targets.length, 1);
     assert.ok(sent.some(m => m.msg.type === 'loadResult' && m.msg.ok));
     assert.ok(sent.some(m => m.msg.type === 'projectPayload'));
+});
+
+// —— 素材上传票通道（block-assets 上传鉴权，src/lib/storage.js 取用）——
+// 引擎→父 requestAssetTicket（带自增 seq），父→引擎 assetTicket（回带 seq）。
+test('上传票：向已验证来源发 requestAssetTicket（自增 seq），assetTicket 回包按 seq 结算', async () => {
+    const {sent, settle, fire, deliver, requestAssetTicket} = await boot();
+    await deliver('requestProject'); // 先有已验证的来源，要票请求才发得出去
+    const p = requestAssetTicket();
+    const req = sent.find(m => m.msg.type === 'requestAssetTicket');
+    assert.equal(req.target, ORIGIN);
+    assert.equal(req.msg.seq, 1);
+    fire(ORIGIN, {type: 'assetTicket', seq: req.msg.seq, ticket: 'tkt-1'});
+    await settle();
+    assert.equal(await p, 'tkt-1');
+});
+
+test('上传票：平台取票失败回 ticket:null → resolve null（取票方据此报错，不等超时）', async () => {
+    const {sent, settle, fire, deliver, requestAssetTicket} = await boot();
+    await deliver('requestProject');
+    const p = requestAssetTicket();
+    const req = sent.find(m => m.msg.type === 'requestAssetTicket');
+    fire(ORIGIN, {type: 'assetTicket', seq: req.msg.seq, ticket: null});
+    await settle();
+    assert.equal(await p, null);
+});
+
+test('上传票：10 秒不回 reject 带明确错误，表项清干净不影响后续要票', async () => {
+    const {sent, settle, fire, deliver, requestAssetTicket} = await boot();
+    await deliver('requestProject');
+    // settle() 会把假时钟拨快 400ms，会把 10s 超时提前触发；检查「还没结算」只用微任务冲刷
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const p1 = requestAssetTicket();
+    let settled1 = false;
+    p1.then(() => { settled1 = true; }, () => { settled1 = true; });
+    await flush();
+    mock.timers.tick(9999); // 还差 1ms 到 10s
+    await flush();
+    assert.equal(settled1, false);
+    mock.timers.tick(1);
+    await assert.rejects(p1, /上传票响应超时/);
+    // 后续请求照常：seq 自增、配对不受上一个失败影响
+    const p2 = requestAssetTicket();
+    const req2 = sent.filter(m => m.msg.type === 'requestAssetTicket').pop();
+    assert.equal(req2.msg.seq, 2);
+    fire(ORIGIN, {type: 'assetTicket', seq: req2.msg.seq, ticket: 'tkt-2'});
+    await settle();
+    assert.equal(await p2, 'tkt-2');
+});
+
+test('上传票：未知 seq 的 assetTicket 回包忽略（不炸、不串线）', async () => {
+    const {settle, fire, deliver, requestAssetTicket} = await boot();
+    await deliver('requestProject');
+    const p = requestAssetTicket();
+    fire(ORIGIN, {type: 'assetTicket', seq: 99, ticket: 'noise'});
+    await settle();
+    let settled = false;
+    p.then(() => { settled = true; }, () => { settled = true; });
+    await settle();
+    assert.equal(settled, false, '未知 seq 不结算在途请求');
+    mock.timers.tick(10000);
+    await assert.rejects(p, /超时/);
+});
+
+test('上传票：平台来源未验证（还没收到过平台消息）时立即 reject', async () => {
+    const {requestAssetTicket} = await boot();
+    await assert.rejects(requestAssetTicket(), /平台来源未验证/);
+});
+
+test('生产构建：上传票通道照常（不进验证通道死代码）', async () => {
+    const {sent, settle, fire, deliver, requestAssetTicket} = await boot({prod: true});
+    await deliver('requestProject');
+    const p = requestAssetTicket();
+    const req = sent.find(m => m.msg.type === 'requestAssetTicket');
+    assert.ok(req, '生产构建也发出要票请求');
+    fire(ORIGIN, {type: 'assetTicket', seq: req.msg.seq, ticket: 'prod-tkt'});
+    await settle();
+    assert.equal(await p, 'prod-tkt');
 });
