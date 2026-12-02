@@ -32,7 +32,6 @@ import FramerateChanger from '../../containers/tw-framerate-changer.jsx';
 import ChangeUsername from '../../containers/tw-change-username.jsx';
 import CloudVariablesToggler from '../../containers/tw-cloud-toggler.jsx';
 import TWSaveStatus from './tw-save-status.jsx';
-import TWNews from './tw-news.jsx';
 
 import {openTipsLibrary, openSettingsModal, openRestorePointModal} from '../../reducers/modals';
 import {setPlayer} from '../../reducers/mode';
@@ -106,7 +105,6 @@ import sharedMessages from '../../lib/shared-messages';
 
 import SeeInsideButton from './tw-see-inside.jsx';
 import {notScratchDesktop} from '../../lib/isScratchDesktop.js';
-import {APP_NAME} from '../../lib/brand.js';
 
 const ariaMessages = defineMessages({
     tutorials: {
@@ -189,23 +187,6 @@ const AboutButton = props => (
 
 AboutButton.propTypes = {
     onClick: PropTypes.func.isRequired
-};
-
-// Unlike <MenuItem href="">, this uses an actual <a>
-const MenuItemLink = props => (
-    <a
-        href={props.href}
-        rel="noreferrer"
-        target="_blank"
-        className={styles.menuItemLink}
-    >
-        <MenuItem>{props.children}</MenuItem>
-    </a>
-);
-
-MenuItemLink.propTypes = {
-    children: PropTypes.node.isRequired,
-    href: PropTypes.string.isRequired
 };
 
 class MenuBar extends React.Component {
@@ -515,22 +496,8 @@ class MenuBar extends React.Component {
                                     open={this.props.errorsMenuOpen}
                                     place={this.props.isRtl ? 'left' : 'right'}
                                 >
-                                    <MenuSection>
-                                        <MenuItemLink href="https://scratch.mit.edu/users/GarboMuffin/#comments">
-                                            <FormattedMessage
-                                                defaultMessage="Some scripts encountered errors."
-                                                description="Link in error menu"
-                                                id="tw.menuBar.reportError1"
-                                            />
-                                        </MenuItemLink>
-                                        <MenuItemLink href="https://scratch.mit.edu/users/GarboMuffin/#comments">
-                                            <FormattedMessage
-                                                defaultMessage="This is a bug. Please report it."
-                                                description="Link in error menu"
-                                                id="tw.menuBar.reportError2"
-                                            />
-                                        </MenuItemLink>
-                                    </MenuSection>
+                                    {/* platform (patch 0008): 上游在错误列表上方有一段指向 MIT Scratch 网站的
+                                        「上报错误」链接，平台删除；错误列表本身保留 */}
                                     <MenuSection>
                                         {this.props.errors.map(({id, sprite, error}) => (
                                             <MenuItem key={id}>
@@ -1011,23 +978,20 @@ class MenuBar extends React.Component {
                             />
                         ) : []))}
                     </div>
-                    {/* tw: add a feedback button */}
+                    {/* platform (patch 0008): 上游这里是指向 MIT Scratch 网站的反馈按钮；
+                        平台换成同源致谢页——许可与源码声明的界面入口 */}
                     <div className={styles.menuBarItem}>
                         <a
                             className={styles.feedbackLink}
-                            href="https://scratch.mit.edu/users/GarboMuffin/#comments"
-                            rel="noopener noreferrer"
+                            href={`${process.env.ROOT}credits.html`}
+                            rel="noreferrer"
                             target="_blank"
                         >
-                            {/* todo: icon */}
                             <Button className={styles.feedbackButton}>
                                 <FormattedMessage
-                                    defaultMessage="{APP_NAME} Feedback"
-                                    description="Button to give feedback in the menu bar"
-                                    id="tw.feedbackButton"
-                                    values={{
-                                        APP_NAME
-                                    }}
+                                    defaultMessage="致谢与许可"
+                                    description="Button in the menu bar to open the credits page"
+                                    id="platform.menuBar.credits"
                                 />
                             </Button>
                         </a>
@@ -1044,12 +1008,9 @@ class MenuBar extends React.Component {
             </Box>
         );
 
-        return (
-            <React.Fragment>
-                {menuBar}
-                <TWNews />
-            </React.Fragment>
-        );
+        // platform (patch 0008): 上游在菜单栏上方还会挂一条 TWNews 通告（Chromium 157 的文件对话框缺陷，
+        // 英文，只在该版本浏览器出现）。平台不提供文件打开 / 保存，这条通告与平台无关，不再挂载。
+        return menuBar;
     }
 }
 
