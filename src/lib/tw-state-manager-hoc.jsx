@@ -100,6 +100,12 @@ class FileHashRouter extends HashRouter {
         super(callbacks);
         this.playerPath = location.pathname.substring(0, location.pathname.lastIndexOf('/') + 1);
         this.editorPath = `${this.playerPath}editor.html`;
+        if (location.pathname === `${this.playerPath}platform.html`) {
+            // platform (patch 0003): the platform only publishes platform.html. When the editor runs
+            // there, that page is the editor path, so the URLs this router generates stay on a page
+            // that exists instead of becoming 404s that hijack the host page's history.
+            this.editorPath = location.pathname;
+        }
         this.fullscreenPath = `${this.playerPath}fullscreen.html`;
     }
 

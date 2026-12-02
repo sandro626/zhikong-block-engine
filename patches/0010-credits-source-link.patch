@@ -1,0 +1,27 @@
+diff --git a/src/playground/credits/credits.jsx b/src/playground/credits/credits.jsx
+index 1755428d8..26d5220d8 100644
+--- a/src/playground/credits/credits.jsx
++++ b/src/playground/credits/credits.jsx
+@@ -73,6 +73,22 @@ const Credits = () => (
+                 </p>
+             </section>
+         )}
++        {/* platform (patch 0010): 对应源代码的获取地址由构建变量 PLATFORM_SOURCE_URL 给定；不设置则整段不显示 */}
++        {process.env.PLATFORM_SOURCE_URL && (
++            <section>
++                <h2>源代码</h2>
++                <p>
++                    本编辑器基于 TurboWarp（GNU GPL v3）构建，对应的完整源代码见：
++                    <a
++                        href={process.env.PLATFORM_SOURCE_URL}
++                        rel="noreferrer"
++                        target="_blank"
++                    >
++                        {process.env.PLATFORM_SOURCE_URL}
++                    </a>
++                </p>
++            </section>
++        )}
+         <section>
+             <h2>Scratch</h2>
+             <p>

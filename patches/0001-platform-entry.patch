@@ -1,19 +1,16 @@
-diff --git a/src/playground/editor.jsx b/src/playground/editor.jsx
-index 477ddebbb..a785d8f23 100644
---- a/src/playground/editor.jsx
-+++ b/src/playground/editor.jsx
-@@ -20,5 +20,7 @@ import React from 'react';
- 
- import Interface from './render-interface.jsx';
- import render from './app-target';
-+import {initBridge} from '../platform/bridge'; // platform (patch 0001)
- 
- render(<Interface />);
-+initBridge(); // platform: start postMessage bridge after render
 diff --git a/src/playground/render-interface.jsx b/src/playground/render-interface.jsx
-index 8f417c7ee..271066521 100644
+index 8f417c7ee..afbdc7721 100644
 --- a/src/playground/render-interface.jsx
 +++ b/src/playground/render-interface.jsx
+@@ -19,7 +19,7 @@ import PropTypes from 'prop-types';
+ import React from 'react';
+ import {connect} from 'react-redux';
+ import {compose} from 'redux';
+-import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
++import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
+ import {getIsLoading} from '../reducers/project-state.js';
+ import AppStateHOC from '../lib/app-state-hoc.jsx';
+ import ErrorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
 @@ -46,7 +46,8 @@ import {APP_NAME} from '../lib/brand.js';
  
  import styles from './interface.css';
@@ -24,13 +21,46 @@ index 8f417c7ee..271066521 100644
  
  const handleClickAddonSettings = addonId => {
      // addonId might be a string of the addon to focus on, undefined, or an event (treat like undefined)
-@@ -256,6 +257,9 @@ class Interface extends React.Component {
+@@ -55,14 +56,6 @@ const handleClickAddonSettings = addonId => {
+     window.open(url);
+ };
+ 
+-const messages = defineMessages({
+-    defaultTitle: {
+-        defaultMessage: 'Run Scratch projects faster',
+-        description: 'Title of homepage',
+-        id: 'tw.guiDefaultTitle'
+-    }
+-});
+-
+ const WrappedMenuBar = compose(
+     SBFileUploaderHOC,
+     TWPackagerIntegrationHOC
+@@ -198,7 +191,9 @@ class Interface extends React.Component {
+     }
+     handleUpdateProjectTitle (title, isDefault) {
+         if (isDefault || !title) {
+-            document.title = `${APP_NAME} - ${this.props.intl.formatMessage(messages.defaultTitle)}`;
++            // platform (patch 0001): 默认标题只写产品名。上游接的是它主页的宣传语
++            // （各语言译文里带着 Scratch 字样），不该出现在平台的标签页标题上。
++            document.title = APP_NAME;
+         } else {
+             document.title = `${title} - ${APP_NAME}`;
+         }
+@@ -251,11 +246,15 @@ class Interface extends React.Component {
+                     }) : null}
+                 >
+                     <GUI
+-                        onClickAddonSettings={handleClickAddonSettings}
+                         onUpdateProjectTitle={this.handleUpdateProjectTitle}
                          backpackVisible
                          backpackHost="_local_"
                          {...props}
-+                        // platform (patch 0001): no file menu, no title editing
++                        // platform (patch 0001): no file menu, no title editing. No "see project page" button
++                        // either: the player page it switches to is not published.
 +                        canManageFiles={false}
 +                        canEditTitle={false}
++                        enableCommunity={false}
                      />
                      {isHomepage ? (
                          <React.Fragment>

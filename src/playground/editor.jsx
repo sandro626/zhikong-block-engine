@@ -20,7 +20,5 @@ import React from 'react';
 
 import Interface from './render-interface.jsx';
 import render from './app-target';
-import {initBridge} from '../platform/bridge'; // platform (patch 0001)
 
 render(<Interface />);
-initBridge(); // platform: start postMessage bridge after render

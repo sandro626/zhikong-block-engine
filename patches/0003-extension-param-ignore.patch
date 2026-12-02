@@ -1,8 +1,21 @@
 diff --git a/src/lib/tw-state-manager-hoc.jsx b/src/lib/tw-state-manager-hoc.jsx
-index d932397aa..6ed556f45 100644
+index d932397aa..b060adcff 100644
 --- a/src/lib/tw-state-manager-hoc.jsx
 +++ b/src/lib/tw-state-manager-hoc.jsx
-@@ -361,9 +361,10 @@ const TWStateManager = function (WrappedComponent) {
+@@ -100,6 +100,12 @@ class FileHashRouter extends HashRouter {
+         super(callbacks);
+         this.playerPath = location.pathname.substring(0, location.pathname.lastIndexOf('/') + 1);
+         this.editorPath = `${this.playerPath}editor.html`;
++        if (location.pathname === `${this.playerPath}platform.html`) {
++            // platform (patch 0003): the platform only publishes platform.html. When the editor runs
++            // there, that page is the editor path, so the URLs this router generates stay on a page
++            // that exists instead of becoming 404s that hijack the host page's history.
++            this.editorPath = location.pathname;
++        }
+         this.fullscreenPath = `${this.playerPath}fullscreen.html`;
+     }
+ 
+@@ -361,9 +367,10 @@ const TWStateManager = function (WrappedComponent) {
                  });
              }
  

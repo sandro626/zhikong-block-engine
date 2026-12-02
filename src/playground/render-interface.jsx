@@ -19,7 +19,7 @@ import PropTypes from 'prop-types';
 import React from 'react';
 import {connect} from 'react-redux';
 import {compose} from 'redux';
-import {FormattedMessage, defineMessages, injectIntl, intlShape} from 'react-intl';
+import {FormattedMessage, injectIntl, intlShape} from 'react-intl';
 import {getIsLoading} from '../reducers/project-state.js';
 import AppStateHOC from '../lib/app-state-hoc.jsx';
 import ErrorBoundaryHOC from '../lib/error-boundary-hoc.jsx';
@@ -55,14 +55,6 @@ const handleClickAddonSettings = addonId => {
     const url = `${process.env.ROOT}${path}${typeof addonId === 'string' ? `#${addonId}` : ''}`;
     window.open(url);
 };
-
-const messages = defineMessages({
-    defaultTitle: {
-        defaultMessage: 'Run Scratch projects faster',
-        description: 'Title of homepage',
-        id: 'tw.guiDefaultTitle'
-    }
-});
 
 const WrappedMenuBar = compose(
     SBFileUploaderHOC,
@@ -199,7 +191,9 @@ class Interface extends React.Component {
     }
     handleUpdateProjectTitle (title, isDefault) {
         if (isDefault || !title) {
-            document.title = `${APP_NAME} - ${this.props.intl.formatMessage(messages.defaultTitle)}`;
+            // platform (patch 0001): 默认标题只写产品名。上游接的是它主页的宣传语
+            // （各语言译文里带着 Scratch 字样），不该出现在平台的标签页标题上。
+            document.title = APP_NAME;
         } else {
             document.title = `${title} - ${APP_NAME}`;
         }
@@ -252,14 +246,15 @@ class Interface extends React.Component {
                     }) : null}
                 >
                     <GUI
-                        onClickAddonSettings={handleClickAddonSettings}
                         onUpdateProjectTitle={this.handleUpdateProjectTitle}
                         backpackVisible
                         backpackHost="_local_"
                         {...props}
-                        // platform (patch 0001): no file menu, no title editing
+                        // platform (patch 0001): no file menu, no title editing. No "see project page" button
+                        // either: the player page it switches to is not published.
                         canManageFiles={false}
                         canEditTitle={false}
+                        enableCommunity={false}
                     />
                     {isHomepage ? (
                         <React.Fragment>

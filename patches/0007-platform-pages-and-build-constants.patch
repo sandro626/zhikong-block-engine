@@ -1,0 +1,134 @@
+diff --git a/webpack.config.js b/webpack.config.js
+index f9df3360b..933ea7e99 100644
+--- a/webpack.config.js
++++ b/webpack.config.js
+@@ -39,7 +39,9 @@ const base = {
+         port: process.env.PORT || 8601,
+         headers: {
+             // Enable SharedArrayBuffer
+-            'Document-Isolation-Policy': 'isolate-and-credentialless'
++            'Document-Isolation-Policy': 'isolate-and-credentialless',
++            // dev 期禁缓存：bundle 改动后 iframe 重载必须拿到新代码（验证台反复量测的刚需）
++            'Cache-Control': 'no-store'
+         },
+         // allows ROUTING_STYLE=wildcard to work properly
+         historyApiFallback: {
+@@ -143,15 +145,12 @@ if (!process.env.CI) {
+ }
+ 
+ module.exports = [
+-    // to run editor examples
++    // platform (patch 0007): 平台只发布两个页面——platform.html（平台 iframe 的唯一入口）与
++    // credits.html（许可致谢）。上游其余页面（player/fullscreen/embed/addon-settings）不出包。
+     defaultsDeep({}, base, {
+         entry: {
+-            'editor': './src/playground/editor.jsx',
+-            'player': './src/playground/player.jsx',
+-            'fullscreen': './src/playground/fullscreen.jsx',
+-            'embed': './src/playground/embed.jsx',
+-            'addon-settings': './src/playground/addon-settings.jsx',
+-            'credits': './src/playground/credits/credits.jsx'
++            platform: './src/playground/platform-entry.jsx',
++            credits: './src/playground/credits/credits.jsx'
+         },
+         output: {
+             path: path.resolve(__dirname, 'build')
+@@ -184,72 +183,54 @@ module.exports = [
+                 'process.env.ENABLE_SERVICE_WORKER': JSON.stringify(process.env.ENABLE_SERVICE_WORKER || ''),
+                 'process.env.ROOT': JSON.stringify(root),
+                 'process.env.ROUTING_STYLE': JSON.stringify(process.env.ROUTING_STYLE || 'filehash'),
+-                'process.env.ENABLE_WINDCHIMES': JSON.stringify(process.env.ENABLE_WINDCHIMES || '')
++                'process.env.ENABLE_WINDCHIMES': JSON.stringify(process.env.ENABLE_WINDCHIMES || ''),
++                // platform (patch 0007): 平台构建常量，全部来自构建环境变量
++                'process.env.PLATFORM_ASSET_HOST': JSON.stringify(process.env.PLATFORM_ASSET_HOST || ''),
++                'process.env.PLATFORM_ORIGINS': JSON.stringify(process.env.PLATFORM_ORIGINS || ''),
++                'process.env.PLATFORM_SOURCE_URL': JSON.stringify(process.env.PLATFORM_SOURCE_URL || ''),
++                'process.env.PLATFORM_APP_NAME': JSON.stringify(process.env.PLATFORM_APP_NAME || 'TurboWarp')
+             }),
+             new HtmlWebpackPlugin({
+-                chunks: ['editor'],
++                chunks: ['platform'],
+                 template: 'src/playground/index.ejs',
+-                filename: 'editor.html',
+-                title: `${APP_NAME} - Run Scratch projects faster`,
++                filename: 'platform.html',
++                title: APP_NAME,
+                 isEditor: true,
+                 ...htmlWebpackPluginCommon
+             }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['player'],
+-                template: 'src/playground/index.ejs',
+-                filename: 'index.html',
+-                title: `${APP_NAME} - Run Scratch projects faster`,
+-                ...htmlWebpackPluginCommon
+-            }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['fullscreen'],
+-                template: 'src/playground/index.ejs',
+-                filename: 'fullscreen.html',
+-                title: `${APP_NAME} - Run Scratch projects faster`,
+-                ...htmlWebpackPluginCommon
+-            }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['embed'],
+-                template: 'src/playground/embed.ejs',
+-                filename: 'embed.html',
+-                title: `Embedded Project - ${APP_NAME}`,
+-                ...htmlWebpackPluginCommon
+-            }),
+-            new HtmlWebpackPlugin({
+-                chunks: ['addon-settings'],
+-                template: 'src/playground/simple.ejs',
+-                filename: 'addons.html',
+-                title: `Addon Settings - ${APP_NAME}`,
+-                ...htmlWebpackPluginCommon
+-            }),
+             new HtmlWebpackPlugin({
+                 chunks: ['credits'],
+                 template: 'src/playground/simple.ejs',
+                 filename: 'credits.html',
+-                title: `${APP_NAME} Credits`,
++                title: `${APP_NAME} 致谢与许可`,
+                 ...htmlWebpackPluginCommon
+             }),
+             new CopyWebpackPlugin({
+                 patterns: [
+                     {
+                         from: 'static',
+-                        to: ''
+-                    }
+-                ]
+-            }),
+-            new CopyWebpackPlugin({
+-                patterns: [
+-                    {
+-                        from: 'extensions/**',
+-                        to: 'static',
+-                        context: 'src/examples'
++                        to: '',
++                        // platform (patch 0007): 上游品牌图标、PWA 清单、隐私页、嵌入测试页与 micro:bit 固件
++                        // 不随平台包发布（micro:bit 不在扩展白名单里，需要时再放开）。
++                        // from 是目录时，拷贝插件（copy-webpack-plugin 6.4.1）按绝对路径匹配文件，排除规则必须写成 **/…；
++                        // 不带前缀或带 static/ 前缀一条都排不掉（实测）。
++                        globOptions: {
++                            ignore: [
++                                '**/favicon.ico',
++                                '**/images/**',
++                                '**/manifest.webmanifest',
++                                '**/privacy.html',
++                                '**/embedtest*.html',
++                                '**/microbit/**'
++                            ]
++                        }
+                     }
+                 ]
+             })
+         ])
+     })
+ ].concat(
+-    process.env.NODE_ENV === 'production' || process.env.BUILD_MODE === 'dist' ? (
++    process.env.BUILD_MODE === 'dist' ? (
+         // export as library
+         defaultsDeep({}, base, {
+             target: 'web',
