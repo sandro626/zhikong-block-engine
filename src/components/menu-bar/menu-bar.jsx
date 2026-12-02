@@ -978,24 +978,8 @@ class MenuBar extends React.Component {
                             />
                         ) : []))}
                     </div>
-                    {/* platform (patch 0008): 上游这里是指向 MIT Scratch 网站的反馈按钮；
-                        平台换成同源致谢页——许可与源码声明的界面入口 */}
-                    <div className={styles.menuBarItem}>
-                        <a
-                            className={styles.feedbackLink}
-                            href={`${process.env.ROOT}credits.html`}
-                            rel="noreferrer"
-                            target="_blank"
-                        >
-                            <Button className={styles.feedbackButton}>
-                                <FormattedMessage
-                                    defaultMessage="致谢与许可"
-                                    description="Button in the menu bar to open the credits page"
-                                    id="platform.menuBar.credits"
-                                />
-                            </Button>
-                        </a>
-                    </div>
+                    {/* platform (patch 0008): 上游这里是指向 MIT Scratch 网站的反馈按钮，平台不提供。
+                        许可与源码声明仍在同源 credits.html（随构建产物分发，GPL v3），只是没有菜单入口。 */}
                 </div>
 
                 <div className={styles.accountInfoGroup}>

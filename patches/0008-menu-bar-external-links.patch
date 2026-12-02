@@ -1,5 +1,5 @@
 diff --git a/src/components/menu-bar/menu-bar.jsx b/src/components/menu-bar/menu-bar.jsx
-index 6caddb51b..55eaf2560 100644
+index 6caddb51b..dfbbaaae6 100644
 --- a/src/components/menu-bar/menu-bar.jsx
 +++ b/src/components/menu-bar/menu-bar.jsx
 @@ -32,7 +32,6 @@ import FramerateChanger from '../../containers/tw-framerate-changer.jsx';
@@ -67,38 +67,37 @@ index 6caddb51b..55eaf2560 100644
                                      <MenuSection>
                                          {this.props.errors.map(({id, sprite, error}) => (
                                              <MenuItem key={id}>
-@@ -1011,23 +978,20 @@ class MenuBar extends React.Component {
+@@ -1011,27 +978,8 @@ class MenuBar extends React.Component {
                              />
                          ) : []))}
                      </div>
 -                    {/* tw: add a feedback button */}
-+                    {/* platform (patch 0008): 上游这里是指向 MIT Scratch 网站的反馈按钮；
-+                        平台换成同源致谢页——许可与源码声明的界面入口 */}
-                     <div className={styles.menuBarItem}>
-                         <a
-                             className={styles.feedbackLink}
+-                    <div className={styles.menuBarItem}>
+-                        <a
+-                            className={styles.feedbackLink}
 -                            href="https://scratch.mit.edu/users/GarboMuffin/#comments"
 -                            rel="noopener noreferrer"
-+                            href={`${process.env.ROOT}credits.html`}
-+                            rel="noreferrer"
-                             target="_blank"
-                         >
+-                            target="_blank"
+-                        >
 -                            {/* todo: icon */}
-                             <Button className={styles.feedbackButton}>
-                                 <FormattedMessage
+-                            <Button className={styles.feedbackButton}>
+-                                <FormattedMessage
 -                                    defaultMessage="{APP_NAME} Feedback"
 -                                    description="Button to give feedback in the menu bar"
 -                                    id="tw.feedbackButton"
 -                                    values={{
 -                                        APP_NAME
 -                                    }}
-+                                    defaultMessage="致谢与许可"
-+                                    description="Button in the menu bar to open the credits page"
-+                                    id="platform.menuBar.credits"
-                                 />
-                             </Button>
-                         </a>
-@@ -1044,12 +1008,9 @@ class MenuBar extends React.Component {
+-                                />
+-                            </Button>
+-                        </a>
+-                    </div>
++                    {/* platform (patch 0008): 上游这里是指向 MIT Scratch 网站的反馈按钮，平台不提供。
++                        许可与源码声明仍在同源 credits.html（随构建产物分发，GPL v3），只是没有菜单入口。 */}
+                 </div>
+ 
+                 <div className={styles.accountInfoGroup}>
+@@ -1044,12 +992,9 @@ class MenuBar extends React.Component {
              </Box>
          );
  
