@@ -1,8 +1,28 @@
 diff --git a/src/containers/blocks.jsx b/src/containers/blocks.jsx
-index 1a9370850..efad217e9 100644
+index 1a9370850..a9ce6f3e1 100644
 --- a/src/containers/blocks.jsx
 +++ b/src/containers/blocks.jsx
-@@ -492,6 +492,19 @@ class Blocks extends React.Component {
+@@ -44,6 +44,7 @@ import AddonHooks from '../addons/hooks.js';
+ import LoadScratchBlocksHOC from '../lib/tw-load-scratch-blocks-hoc.jsx';
+ import {findTopBlock} from '../lib/backpack/code-payload.js';
+ import {gentlyRequestPersistentStorage} from '../lib/tw-persistent-storage.js';
++import {registerPlaceholders} from '../platform/placeholder-blocks.js';
+ 
+ // TW: Strings we add to scratch-blocks are localized here
+ const messages = defineMessages({
+@@ -476,7 +477,11 @@ class Blocks extends React.Component {
+         // Remove and reattach the workspace listener (but allow flyout events)
+         this.workspace.removeChangeListener(this.props.vm.blockListener);
+         const dom = this.ScratchBlocks.Xml.textToDom(data.xml);
++        const queueMark = this.ScratchBlocks.Events.FIRE_QUEUE_.length; // platform (patch 0006): 见下方说明
+         try {
++            // platform (patch 0006): 作品里带着没启用的扩展的积木时，工作区里没有它们的定义，下面的重建会半途抛错。
++            // 先按用法给这些积木登记灰色占位定义（看得见、能删、不运行、取回不丢），再重建。
++            registerPlaceholders(this.ScratchBlocks, dom);
+             this.ScratchBlocks.Xml.clearWorkspaceAndLoadFromXml(dom, this.workspace);
+         } catch (error) {
+             // The workspace is likely incomplete. What did update should be
+@@ -492,7 +497,25 @@ class Blocks extends React.Component {
                  error.message = `Workspace Update Error: ${error.message}`;
              }
              log.error(error);
@@ -20,5 +40,11 @@ index 1a9370850..efad217e9 100644
 +                Events.enable();
 +            }
          }
++        // platform (patch 0006): 工作区是按 VM 自己的积木重建的（data.xml 来自 vm.emitWorkspaceUpdate），
++        // 重建排下的删除、新建、移动事件只是回声。原样派发回 VM，它会报十几次「作品变了」，积木 ID 与
++        // 工作区里原有的相同时还会把刚建好的积木删了重建：用户切回代码页签（vm.refreshWorkspace）、
++        // 同一份作品再载一次时都如此。重建前已入队的事件保留，只丢弃重建这一程追加的。
++        this.ScratchBlocks.Events.FIRE_QUEUE_.splice(queueMark);
          this.workspace.addChangeListener(this.props.vm.blockListener);
  
+         if (this.props.vm.editingTarget && this.props.workspaceMetrics.targets[this.props.vm.editingTarget.id]) {
