@@ -1,0 +1,24 @@
+{
+  "targets": [
+    {"isStage": true, "name": "Stage",
+     "variables": {"c1": ["☁ 分数", 0, true]},
+     "lists": {}, "broadcasts": {},
+     "blocks": {}, "comments": {}, "currentCostume": 0,
+     "costumes": [{"name": "空白背景", "md5ext": "cd21514d0531fdffb23113a50a5181d3.png", "assetId": "cd21514d0531fdffb23113a50a5181d3", "dataFormat": "png", "bitmapResolution": 2}],
+     "sounds": [], "volume": 100, "layerOrder": 0, "tempo": 60, "videoTransparency": 50, "videoState": "on", "textToSpeechLanguage": null},
+    {"isStage": false, "name": "小猫", "variables": {}, "lists": {}, "broadcasts": {},
+     "blocks": {
+       "h1": {"opcode": "event_whenflagclicked", "next": "c1b", "parent": null, "inputs": {}, "fields": {}, "topLevel": true, "shadow": false, "x": 50, "y": 50},
+       "c1b": {"opcode": "data_changevariableby", "next": "s1", "parent": "h1",
+               "inputs": {"VALUE": [1, [4, 1]]}, "fields": {"VARIABLE": ["☁ 分数", "c1"]}, "topLevel": false, "shadow": false},
+       "s1": {"opcode": "looks_say", "next": null, "parent": "c1b",
+              "inputs": {"MESSAGE": [2, "r1"]}, "fields": {}, "topLevel": false, "shadow": false},
+       "r1": {"opcode": "data_variable", "next": null, "parent": "s1",
+              "inputs": {}, "fields": {"VARIABLE": ["☁ 分数", "c1"]}, "topLevel": false, "shadow": false}
+     },
+     "comments": {}, "currentCostume": 0,
+     "costumes": [{"name": "造型1", "md5ext": "09dc888b0b3df93bc947a409983d4d47.svg", "assetId": "09dc888b0b3df93bc947a409983d4d47", "dataFormat": "svg", "bitmapResolution": 1, "rotationCenterX": 48, "rotationCenterY": 50}],
+     "sounds": [], "volume": 100, "layerOrder": 1}
+  ],
+  "monitors": [], "extensions": [], "meta": {"semver": "3.0.0", "vm": "0.2.0", "agent": "platform-validation"}
+}

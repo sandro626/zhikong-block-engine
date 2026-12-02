@@ -15,6 +15,7 @@
           "md5ext": "cd21514d0531fdffb22204e0ec5ed84a.svg",
           "assetId": "cd21514d0531fdffb22204e0ec5ed84a",
           "dataFormat": "svg",
+          "bitmapResolution": 1,
           "rotationCenterX": 240,
           "rotationCenterY": 180
         }
@@ -71,6 +72,7 @@
           "md5ext": "9c713729a7ecd35ce96a30a897fd8d87.svg",
           "assetId": "9c713729a7ecd35ce96a30a897fd8d87",
           "dataFormat": "svg",
+          "bitmapResolution": 1,
           "rotationCenterX": 60,
           "rotationCenterY": 60
         }

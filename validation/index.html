@@ -16,10 +16,14 @@
 </head>
 <body>
 <div id="panel">
-  <b>技术验证台（8602 → 引擎 8603/editor.html）</b>
+  <b>技术验证台（8602 → 引擎 8603/platform.html；地址加 ?engine=&lt;入口页地址&gt; 可指向别的构建）</b>
   <button onclick="measureFirstPaint()">第 3 项：首屏计时（重载 iframe 到 ready）</button>
   <button onclick="measureLoop(5)">第 4 项：全回路 x5（取稿往返+整份重载，不含 LLM）</button>
   <button onclick="measureLayout()">第 5 项：布局量法（330px 对话栏形态）</button>
+  <button onclick="measureMinWidth()">第 5 项：最小宽度 sweep（六档屏幕）</button>
+  <button onclick="measureMinWidthFine(700)">第 5 项：最小宽度细查（高 700px，二分到 1px）</button>
+  <button onclick="countChanged(true)">载入期 projectChanged：开始计数</button>
+  <button onclick="countChangedReadOut()">载入期 projectChanged：读数</button>
   <button onclick="loadSample('pen.project.json')">第 1 项：载入画笔作品（应照常运行）</button>
   <button onclick="loadSample('translate.project.json')">第 1 项：载入翻译作品（积木不运行、后半照跑）</button>
   <button onclick="loadSample('custom.project.json')">第 1 项：载入自定义扩展作品（不加载、不弹询问）</button>
@@ -31,27 +35,39 @@
   <button onclick="loadSample('scratch-pen.sb3')">第 13a 项：载入 Scratch 格式 sb3（带画笔）</button>
   <button onclick="loadSample('scratch-nopen.sb3')">第 13a 项：载入 Scratch 格式 sb3（不带扩展）</button>
   <button onclick="loadSample('procedures-return.project.json')">第 13b 项：载入带返回值自制积木作品</button>
+  <button onclick="cloudCheck()">云变量项：「建立一个变量」对话框（复选框数）+ 云设备连接</button>
+  <button onclick="loadSample('cloud-variable.project.json')">云变量项：载入带云变量的作品（再点上一行看连接）</button>
+  <button onclick="loadBackendSamples()">后端样例逐个载入（六个：载入 → 取回比对 → 绿旗 → 运行态 + 像素统计）</button>
+  <button onclick="probeFieldForm()">字段形态实证（数组 / 对象字段各载一次，取回看字段）</button>
   <table id="results"><tr><th>项</th><th>结果</th></tr></table>
   <div id="log"></div>
   <div>快照：<img id="snap" alt="舞台快照" style="max-width:100%;border:1px solid #ccc;background:#eee"></div>
 </div>
-<iframe id="frame" src="http://localhost:8603/editor.html?locale=zh-cn"></iframe>
+<iframe id="frame"></iframe>
 <script>
-const ENGINE = 'http://localhost:8603/editor.html';
+// 引擎入口页地址可用 ?engine= 改指（例如 Task 7 的生产构建）；给定后 iframe 启动即改指，不必先按「首屏计时」。
+// iframe 不写死 src，由这里统一赋值：写死的话，改指生产包时浏览器仍会先向开发引擎（8603）发一条请求，
+// 看网络面板时多出一条与被测构建无关的请求。
+const ENGINE = new URLSearchParams(location.search).get('engine') || 'http://localhost:8603/platform.html';
+const ENGINE_ORIGIN = new URL(ENGINE).origin;
+document.getElementById('frame').src = ENGINE;
 let seq = 0; const pending = new Map(); let readyAt = null;
 const t0 = performance.now();
 window.addEventListener('message', ev => {
-  if (ev.origin !== 'http://localhost:8603') return;
+  if (ev.origin !== ENGINE_ORIGIN) return;
   const m = ev.data || {};
   if (m.type === 'ready') { readyAt = performance.now(); log('引擎 ready'); }
   if (m.seq !== undefined && pending.has(String(m.seq))) pending.get(String(m.seq))(m);
-  if (m.type === 'projectChanged') log('projectChanged');
+  if (m.type === 'projectChanged') {
+    if (typeof window.__countChanged === 'number') window.__countChanged++;
+    log('projectChanged');
+  }
 });
 function send(type, payload) {
   return new Promise(resolve => {
     const s = ++seq; payload.seq = s;
     pending.set(String(s), resolve);
-    document.getElementById('frame').contentWindow.postMessage(Object.assign({type}, payload), 'http://localhost:8603');
+    document.getElementById('frame').contentWindow.postMessage(Object.assign({type}, payload), ENGINE_ORIGIN);
   });
 }
 function waitReady(timeout = 30000) {
@@ -59,7 +75,7 @@ function waitReady(timeout = 30000) {
     if (readyAt !== null) return resolve(readyAt - t0);
     const timer = setTimeout(() => reject(new Error('ready 超时')), timeout);
     const on = r => { clearTimeout(timer); resolve(r); };
-    window.addEventListener('message', ev => { if (ev.origin === 'http://localhost:8603' && ev.data.type === 'ready') on(performance.now() - t0); }, {once: true});
+    window.addEventListener('message', ev => { if (ev.origin === ENGINE_ORIGIN && ev.data.type === 'ready') on(performance.now() - t0); }, {once: true});
   });
 }
 function row(name, value) {
@@ -72,7 +88,9 @@ async function fetchSample(name) { return (await (await fetch('./samples/' + nam
 
 async function measureFirstPaint() {
   const start = performance.now(); readyAt = null;
-  document.getElementById('frame').src = ENGINE + '?locale=zh-cn&r=' + Math.random();
+  // 用 URL 对象拼参数：ENGINE 自带查询串（?engine= 指定时）也不会拼坏
+  const entry = new URL(ENGINE); entry.searchParams.set('locale', 'zh-cn'); entry.searchParams.set('r', Math.random());
+  document.getElementById('frame').src = entry.href;
   await waitReady();
   row('首屏', Math.round(performance.now() - start) + ' ms（合格：≤10000）');
 }
@@ -134,6 +152,282 @@ async function roundTrip() {
   const back = JSON.parse(pj.projectJson);
   const n = back.targets.reduce((a, t) => a + Object.values(t.blocks).filter(b => !Array.isArray(b)).length, 0);
   row('取回', 'ok；取回积木数 ' + n + '；顶层 extensions=' + JSON.stringify(back.extensions));
+}
+// 云变量项：平台没有云变量服务器，两件事一起看。「建立一个变量」对话框里不该有「云变量」复选框——
+// 有的话学生建出来的云变量永远不同步，只是存进作品；云设备不该挂着连接（作品里带云变量时也不去连）。
+// 先载入带云变量的作品再点，看的是第二件事在「台上有云变量」时是否照样成立。
+async function cloudCheck() {
+  if (readyAt === null) return row('云变量项', '引擎还没 ready，先等 ready');
+  const d = await send('probeNewVariableDialog', {});
+  if (!d.ok) return row('云变量项', '对话框探针没测成：' + (d.error || JSON.stringify(d).slice(0, 120)));
+  row('云变量项', '「建立一个变量」对话框控件 ' + d.inputTypes.join('/') + ' → 复选框 ' + d.checkboxCount +
+      ' 个（合格：0）→ ' + (d.checkboxCount === 0 ? '合格' : '不合格'));
+  const c = await send('cloudState', {});
+  row('云变量项', '云连接 ' + (c.connected ? '有' : '无') + '（合格：无）→ ' + (c.connected ? '不合格' : '合格') +
+      '；台上云变量 ' + c.cloudVariables + ' 个');
+}
+// 第 5 项：最小宽度 sweep。把文档钉成目标大小，iframe 随之伸缩（模拟不同屏幕；标签为对应的物理屏幕）。
+// 合格口径与 measureLayout 一致：舞台 ≥480x360 且积木区 ≥400px。
+async function measureMinWidth() {
+  const tiers = [[1280, 650, '1280x720'], [1280, 700, '1366x768 减顶栏'], [1366, 768, '1366x768'],
+                 [1440, 789, '1440x900'], [1536, 830, '1920x1080 缩放 125%'], [1920, 969, '1920x1080']];
+  await withPinnedDocument(async () => {
+    for (const [w, h, label] of tiers) {
+      row('最小宽度', label + '（' + w + 'x' + h + '）：' + (await layoutAt(w, h)).text);
+    }
+  });
+}
+// 最小宽度细查：高固定为 h，在 900–1920 之间二分，找出刚好合格的最小宽度（宽了只会更宽，积木区随宽度单调变宽）。
+async function measureMinWidthFine(h) {
+  await withPinnedDocument(async () => {
+    const low = await layoutAt(900, h);
+    const high = await layoutAt(1920, h);
+    if (low.ok) return row('最小宽度', '高 ' + h + '：900px 已合格，细查下限不够低');
+    if (!high.ok) return row('最小宽度', '高 ' + h + '：1920px 仍不合格 → ' + high.text);
+    let lo = 900; let hi = 1920; // lo 不合格，hi 合格
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if ((await layoutAt(mid, h)).ok) hi = mid; else lo = mid;
+    }
+    const worst = await layoutAt(hi, h);
+    const before = await layoutAt(hi - 1, h);
+    row('最小宽度', '高 ' + h + '：刚好合格的最小宽度 ' + hi + 'px（' + worst.text + '）；' + (hi - 1) + 'px 时 ' + before.text);
+  });
+}
+async function layoutAt(w, h) {
+  document.body.style.width = w + 'px';
+  document.body.style.height = h + 'px';
+  // 等布局稳定两帧以上再量：引擎按 iframe 尺寸变化重排要跨过一帧
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 250))));
+  const r = await send('layoutProbe', {});
+  const ok = r.canvas.w >= 480 && r.canvas.h >= 360 && r.blocksArea.w >= 400;
+  // 合格线只看舞台与积木区；内容装不装得下另记，两者要一起看。引擎页不滚动：横向装不下是文档比视口宽，
+  // 纵向装不下是舞台或外框的下沿被视口裁掉。
+  const v = r.viewport;
+  const e = r.edges || {};
+  const clipped = Math.max(e.stage === null ? 0 : e.stage - v.h, e.wrapper === null ? 0 : e.wrapper - v.h);
+  const fits = v.scrollW <= v.w && clipped <= 0;
+  let fitText;
+  if (v.scrollW > v.w) {
+    fitText = '；装不下（文档宽 ' + v.scrollW + ' > 视口宽 ' + v.w + '）';
+  } else if (clipped > 0) {
+    fitText = '；装不下（舞台区下沿超出视口 ' + Math.round(clipped) + 'px，被裁）';
+  } else {
+    fitText = '；装得下';
+  }
+  return {ok, text: '舞台 ' + r.canvas.w + 'x' + r.canvas.h + '，积木区 ' + r.blocksArea.w + 'px → ' + (ok ? '合格' : '不合格') + fitText};
+}
+async function withPinnedDocument(fn) {
+  const bodyStyle = document.body.getAttribute('style') || '';
+  document.documentElement.style.overflow = 'hidden'; // 文档比视口宽时不许出滚动条
+  try {
+    await fn();
+  } finally {
+    document.body.setAttribute('style', bodyStyle);
+    document.documentElement.style.overflow = '';
+  }
+}
+// —— 后端段 Phase B：平台后端仓产出的正式样例，经通话层进真引擎 ——
+// 样例文件不在本仓：serve.mjs 设了 BACKEND_SAMPLES_DIR 才把 /backend-samples/ 映射到后端仓的样例目录。
+// 逐个：载入 → 取回与文件逐键比对 → 跑绿旗 → 1.5 秒后读运行态与舞台像素统计。只记量测数据，不产图。
+const BACKEND_SAMPLES = ['catch-fruit', 'maze', 'click-score', 'quiz', 'dance-animation', 'pen-polygon'];
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function fetchBackendSample(name) {
+  const response = await fetch('./backend-samples/' + name + '.project.json');
+  if (!response.ok) throw new Error('取不到 ' + name + '.project.json（HTTP ' + response.status +
+      '；serve.mjs 要设 BACKEND_SAMPLES_DIR）');
+  return response.text();
+}
+// 逐键比对：对象不比键序，数组比顺序，差异记成 {path, detail}。
+function diffJson(file, back, path, out) {
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  if (file !== null && back !== null && typeof file === 'object' && typeof back === 'object' &&
+      !Array.isArray(file) && !Array.isArray(back)) {
+    for (const key of Object.keys(file)) {
+      if (!has(back, key)) out.push({path: path + '.' + key, detail: '文件有、取回没有'});
+      else diffJson(file[key], back[key], path + '.' + key, out);
+    }
+    for (const key of Object.keys(back)) {
+      if (!has(file, key)) out.push({path: path + '.' + key, detail: '取回多出 ' + JSON.stringify(back[key])});
+    }
+  } else if (Array.isArray(file) && Array.isArray(back)) {
+    if (file.length !== back.length) out.push({path, detail: '文件长 ' + file.length + '、取回长 ' + back.length});
+    for (let i = 0; i < Math.min(file.length, back.length); i++) diffJson(file[i], back[i], path + '[' + i + ']', out);
+  } else if (file !== back) {
+    out.push({path, detail: '文件 ' + JSON.stringify(file) + '、取回 ' + JSON.stringify(back)});
+  }
+  return out;
+}
+// 引擎载入时会给积木换编号（文件里的 b1 取回后叫 c），按编号比没有意义：两边都按阅读顺序重命名后再比——
+// 顶层块按位置排；每块先自己，再按名排序的输入槽里引用的积木，最后是后继。同样的结构重命名后一样。
+function canonicalBlocks(blocks) {
+  const out = {};
+  const names = new Map();
+  const visit = id => {
+    if (typeof id !== 'string' || !blocks[id] || Array.isArray(blocks[id])) return id; // 原始值、悬空引用原样回
+    if (names.has(id)) return names.get(id);
+    const name = 'k' + names.size;
+    names.set(id, name);
+    const block = JSON.parse(JSON.stringify(blocks[id]));
+    for (const key of Object.keys(block.inputs).sort()) {
+      const input = block.inputs[key];
+      for (let i = 1; i < input.length; i++) {
+        if (typeof input[i] === 'string') input[i] = visit(input[i]); // 积木编号；原始值是数组，不动
+      }
+    }
+    block.next = visit(block.next);
+    block.parent = names.has(block.parent) ? names.get(block.parent) : block.parent;
+    out[name] = block;
+    return name;
+  };
+  const ids = Object.keys(blocks).filter(id => !Array.isArray(blocks[id]));
+  const tops = ids.filter(id => blocks[id].topLevel)
+    .sort((a, b) => blocks[a].y - blocks[b].y || blocks[a].x - blocks[b].x);
+  for (const id of tops) visit(id);
+  for (const id of ids) visit(id); // 接不进脚本的块在这里补上
+  return out;
+}
+// 归一成可比的样子。两处不比，因为引擎本来就改：meta 是引擎自己写的元信息（agent 清空、加 meta.platform）；
+// 音效的 rate / sampleCount 在载入时被解码结果回写（scratch-vm import/load-sound.js），改比时长。
+function canonicalProject(json) {
+  const project = JSON.parse(json);
+  delete project.meta;
+  project.targets = project.targets.map(t => {
+    (t.sounds || []).forEach(s => {
+      s.durationMs = Math.round(1000 * s.sampleCount / s.rate);
+      delete s.rate;
+      delete s.sampleCount;
+    });
+    return Object.assign(t, {blocks: canonicalBlocks(t.blocks)});
+  });
+  return project;
+}
+// 取回与文件比对：引擎留下了什么、改了什么、丢了什么，一目了然（「未识别积木 0」只管 opcode）。
+async function compareRoundTrip(text) {
+  const pj = await send('requestProject', {});
+  const diffs = diffJson(canonicalProject(text), canonicalProject(pj.projectJson), '', []);
+  const shown = diffs.slice(0, 10).map(d => {
+    const line = d.path + '：' + d.detail;
+    return line.length > 160 ? line.slice(0, 160) + '…' : line;
+  });
+  return '实质差异 ' + diffs.length + ' 处' + (diffs.length ? '：' + shown.join('；') + (diffs.length > shown.length ? '；…' : '') : '');
+}
+// 运行态按数据读：取稿序列化的就是 VM 当前的角色位置、造型、变量（vm.toJSON），直接拿来当量测。
+async function runtimeState() {
+  const pj = await send('requestProject', {});
+  const back = JSON.parse(pj.projectJson);
+  const vars = t => Object.values(t.variables).map(v => v[0] + '=' + v[1]).join(',');
+  return back.targets.map(t => {
+    const v = vars(t);
+    if (t.isStage) return '舞台[背景 ' + t.costumes[t.currentCostume].name + (v ? '；' + v : '') + ']';
+    return t.name + '(' + t.x + ',' + t.y + '，大小 ' + t.size + (t.visible ? '' : '，隐藏') + ')' + (v ? '[' + v + ']' : '');
+  }).join(' ');
+}
+// 舞台按数据读：把快照读成像素后统计，不落盘成图。白底作品里「非白像素」就是角色与画笔的墨迹。
+async function stageStats() {
+  const r = await send('requestStageSnapshot', {});
+  if (!r || !r.dataUrl) return '失败：' + (r && r.error ? r.error : '没有快照');
+  const img = new Image();
+  img.src = r.dataUrl;
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let n = 0; let x0 = c.width; let y0 = c.height; let x1 = -1; let y1 = -1;
+  const sum = [0, 0, 0];
+  for (let y = 0; y < c.height; y++) {
+    for (let x = 0; x < c.width; x++) {
+      const i = (y * c.width + x) * 4;
+      for (let k = 0; k < 3; k++) sum[k] += d[i + k];
+      if (d[i] < 240 || d[i + 1] < 240 || d[i + 2] < 240) {
+        n++;
+        if (x < x0) x0 = x;
+        if (y < y0) y0 = y;
+        if (x > x1) x1 = x;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  const total = c.width * c.height;
+  return '画布 ' + c.width + 'x' + c.height + '；非白 ' + n + ' px（' + (100 * n / total).toFixed(1) + '%）' +
+      (n ? '，外接框 ' + x0 + ',' + y0 + '-' + x1 + ',' + y1 : '') +
+      '；均值 rgb(' + sum.map(s => Math.round(s / total)).join(',') + ')';
+}
+async function loadBackendSample(name) {
+  let text;
+  try {
+    text = await fetchBackendSample(name);
+  } catch (e) {
+    row('后端样例 ' + name, e.message);
+    return null;
+  }
+  const r = await send('loadProject', {projectJson: text});
+  row('后端样例 ' + name, r.ok ? 'ok；未识别 ' + r.unrecognizedBlockCount + '；跳过 ' + JSON.stringify(r.skippedExtensions) :
+      '失败：' + (r.error || JSON.stringify(r).slice(0, 120)));
+  if (!r.ok) return r;
+  row('后端样例 ' + name + ' 取回比对', await compareRoundTrip(text));
+  await send('greenFlag', {});
+  await sleep(1500);
+  row('后端样例 ' + name + ' 运行态（绿旗后 1.5 秒）', await runtimeState());
+  row('后端样例 ' + name + ' 快照', await snapshot());
+  row('后端样例 ' + name + ' 像素', await stageStats());
+  return r;
+}
+async function loadBackendSamples() {
+  for (const name of BACKEND_SAMPLES) await loadBackendSample(name);
+}
+// 字段形态实证：同一段脚本（按下空格键 → 说「好」），帽子积木的字段分别写成几种形态各载一次，取回看字段。
+// sb3 线格式的字段是数组 [值] 或 [值, id]；对象 {name, value} 是后端 JSON 里出现过的写法（parse.ts 先归一成数组再给引擎）。
+// 舞台名用 'Stage'：校验器的枚举只认它。
+const FIELD_FORMS = [
+  ['数组 [值]', ['space']],
+  ['数组 [值, null]', ['space', null]],
+  ['对象 {name, value}', {name: 'KEY_OPTION', value: 'space'}],
+  ['对象 {name, value, id}', {name: 'KEY_OPTION', value: 'space', id: 'KEY_OPTION'}]
+];
+// 只给一个角色一段脚本；素材取默认作品的内建清单（引擎内建缓存里有，零请求）。
+async function buildFieldFormProject(field) {
+  const builtin = await (await fetch('./builtin-assets.json')).json();
+  const target = (isStage, name, blocks, extra) => Object.assign({
+    isStage, name,
+    variables: {}, lists: {}, broadcasts: {}, blocks, comments: {},
+    currentCostume: 0,
+    costumes: [isStage ? builtin.backdrops[0] : builtin.costumes[0]],
+    sounds: [], volume: 100, layerOrder: isStage ? 0 : 1
+  }, extra);
+  return {
+    targets: [
+      target(true, 'Stage', {}, {}),
+      target(false, '角色', {
+        h1: {opcode: 'event_whenkeypressed', next: 's1', parent: null, inputs: {}, fields: {KEY_OPTION: field},
+          topLevel: true, x: 40, y: 40, shadow: false},
+        s1: {opcode: 'looks_say', next: null, parent: 'h1',
+          inputs: {MESSAGE: [1, [10, '好']]}, fields: {}, topLevel: false, shadow: false}
+      }, {x: 0, y: 0, size: 100, direction: 90, draggable: false, rotationStyle: 'all around', visible: true})
+    ],
+    monitors: [], extensions: [], meta: {semver: '3.0.0', vm: '0.2.0', agent: 'field-form-probe'}
+  };
+}
+// 给了序号只载那一种形态（留在台上，便于再按键看运行）；不给就全部载一遍。
+async function probeFieldForm(index) {
+  for (const i of index === undefined ? FIELD_FORMS.keys() : [index]) {
+    const label = FIELD_FORMS[i][0];
+    const r = await send('loadProject', {projectJson: JSON.stringify(await buildFieldFormProject(FIELD_FORMS[i][1]))});
+    if (!r.ok) { row('字段形态 ' + label, '载入失败：' + (r.error || JSON.stringify(r).slice(0, 120))); continue; }
+    const back = JSON.parse((await send('requestProject', {})).projectJson);
+    const hat = Object.values(back.targets[1].blocks).find(b => b.opcode === 'event_whenkeypressed');
+    row('字段形态 ' + label, '取回 ' + (hat ? 'fields.KEY_OPTION = ' + JSON.stringify(hat.fields.KEY_OPTION) : '没有这块帽子积木') +
+        '；未识别 ' + r.unrecognizedBlockCount);
+  }
+}
+// 载入期「作品变了」计数（只记录，供 Phase C 接桥判断是否要过滤载入回声）：开始后为数字，读数后停。
+function countChanged(onOff) { window.__countChanged = onOff ? 0 : window.__countChanged; }
+function countChangedReadOut() {
+  row('载入期 projectChanged', typeof window.__countChanged === 'number' ? String(window.__countChanged) : '未开始计数');
+  window.__countChanged = undefined;
 }
 log('页面就绪，等待引擎 ready…');
 </script>

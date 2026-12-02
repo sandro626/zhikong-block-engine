@@ -2,7 +2,7 @@
   "targets": [
     {"isStage": true, "name": "Stage", "variables": {}, "lists": {}, "broadcasts": {},
      "blocks": {}, "comments": {}, "currentCostume": 0,
-     "costumes": [{"name": "空白背景", "md5ext": "cd21514d0531fdffb23113a50a5181d3.png", "assetId": "cd21514d0531fdffb23113a50a5181d3", "dataFormat": "png"}],
+     "costumes": [{"name": "空白背景", "md5ext": "cd21514d0531fdffb23113a50a5181d3.png", "assetId": "cd21514d0531fdffb23113a50a5181d3", "dataFormat": "png", "bitmapResolution": 2}],
      "sounds": [], "volume": 100, "layerOrder": 0, "tempo": 60, "videoTransparency": 50, "videoState": "on", "textToSpeechLanguage": null},
     {"isStage": false, "name": "小猫", "variables": {}, "lists": {}, "broadcasts": {},
      "blocks": {
@@ -11,7 +11,7 @@
        "m1": {"opcode": "motion_movesteps", "next": null, "parent": "c1", "inputs": {"STEPS": [1, [4, 10]]}, "fields": {}, "topLevel": false, "shadow": false}
      },
      "comments": {}, "currentCostume": 0,
-     "costumes": [{"name": "造型1", "md5ext": "09dc888b0b3df93bc947a409983d4d47.svg", "assetId": "09dc888b0b3df93bc947a409983d4d47", "dataFormat": "svg", "rotationCenterX": 48, "rotationCenterY": 50}],
+     "costumes": [{"name": "造型1", "md5ext": "09dc888b0b3df93bc947a409983d4d47.svg", "assetId": "09dc888b0b3df93bc947a409983d4d47", "dataFormat": "svg", "bitmapResolution": 1, "rotationCenterX": 48, "rotationCenterY": 50}],
      "sounds": [], "volume": 100, "layerOrder": 1}
   ],
   "monitors": [], "extensions": [],

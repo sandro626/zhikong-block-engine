@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "costumes": [
+    {
+      "name": "形状",
+      "assetId": "61afb872300d4e1e8af43334afaee305",
+      "dataFormat": "svg",
+      "md5ext": "61afb872300d4e1e8af43334afaee305.svg",
+      "bitmapResolution": 1,
+      "rotationCenterX": 20,
+      "rotationCenterY": 20
+    }
+  ],
+  "backdrops": [
+    {
+      "name": "白色",
+      "assetId": "cd21514d0531fdffb22204e0ec5ed84a",
+      "dataFormat": "svg",
+      "md5ext": "cd21514d0531fdffb22204e0ec5ed84a.svg",
+      "bitmapResolution": 1,
+      "rotationCenterX": 240,
+      "rotationCenterY": 180
+    },
+    {
+      "name": "天空",
+      "assetId": "57cdf3d41cc57f7bf660111a558679b4",
+      "dataFormat": "svg",
+      "md5ext": "57cdf3d41cc57f7bf660111a558679b4.svg",
+      "bitmapResolution": 1,
+      "rotationCenterX": 240,
+      "rotationCenterY": 180
+    },
+    {
+      "name": "草地",
+      "assetId": "c7465371ba63ce9c0a06a72a7854971c",
+      "dataFormat": "svg",
+      "md5ext": "c7465371ba63ce9c0a06a72a7854971c.svg",
+      "bitmapResolution": 1,
+      "rotationCenterX": 240,
+      "rotationCenterY": 180
+    },
+    {
+      "name": "夜空",
+      "assetId": "954cc6d693554be1dc235a5b725fa55c",
+      "dataFormat": "svg",
+      "md5ext": "954cc6d693554be1dc235a5b725fa55c.svg",
+      "bitmapResolution": 1,
+      "rotationCenterX": 240,
+      "rotationCenterY": 180
+    }
+  ],
+  "sounds": [
+    {
+      "name": "pop",
+      "assetId": "d8634068b0f4cc608fe00d5846303f1b",
+      "dataFormat": "wav",
+      "format": "",
+      "rate": 22050,
+      "sampleCount": 4410,
+      "md5ext": "d8634068b0f4cc608fe00d5846303f1b.wav"
+    }
+  ]
+}
