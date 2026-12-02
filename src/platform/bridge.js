@@ -416,8 +416,10 @@ const onMessage = ev => {
         afterCurrentLoads(() => loadProject(data));
     } else if (data.type === 'requestProject' && getVM()) {
         // 读作品的请求同样排在在途载入之后：清场到一半的 VM 存下来是一份空作品。
+        // vm.toJSON() 返回 JSON 字符串（sb3.serialize 再 stringify），而通话层契约是作品对象
+        // （平台侧 isValidProject 验 targets 数组、后端 apply-ops 直接改对象）：parse 后再回。
         afterCurrentLoads(() =>
-            post({type: 'projectPayload', seq: data.seq, projectJson: getVM().toJSON()})
+            post({type: 'projectPayload', seq: data.seq, projectJson: JSON.parse(getVM().toJSON())})
         );
     } else if (data.type === 'requestStageSnapshot' && getVM()) {
         afterCurrentLoads(() => {
