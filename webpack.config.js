@@ -187,7 +187,7 @@ module.exports = [
                 // platform (patch 0007): 平台构建常量，全部来自构建环境变量
                 'process.env.PLATFORM_ASSET_HOST': JSON.stringify(process.env.PLATFORM_ASSET_HOST || ''),
                 'process.env.PLATFORM_ORIGINS': JSON.stringify(process.env.PLATFORM_ORIGINS || ''),
-                'process.env.PLATFORM_SOURCE_URL': JSON.stringify(process.env.PLATFORM_SOURCE_URL || ''),
+                'process.env.PLATFORM_SOURCE_URL': JSON.stringify(process.env.PLATFORM_SOURCE_URL || 'https://github.com/sandro626/zhikong-block-engine'),
                 'process.env.PLATFORM_APP_NAME': JSON.stringify(process.env.PLATFORM_APP_NAME || 'TurboWarp')
             }),
             new HtmlWebpackPlugin({

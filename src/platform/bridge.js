@@ -461,9 +461,13 @@ const onMessage = ev => {
         );
     } else if (data.type === 'requestStageSnapshot' && getVM()) {
         afterCurrentLoads(() => {
-            const dataUrl = stageSnapshot();
-            if (dataUrl) post({type: 'stageSnapshot', seq: data.seq, dataUrl});
+            // 成败都回（终审 T9-③）：渲染器未建好/截图失败回 dataUrl:null，
+            // 父侧立即收 null，不再白等 15s 超时兜底。
+            post({type: 'stageSnapshot', seq: data.seq, dataUrl: stageSnapshot() || null});
         });
+    } else if (data.type === 'requestStageSnapshot') {
+        // VM 还没建好同样回 null 包（对称契约：快照请求必有回包）。
+        post({type: 'stageSnapshot', seq: data.seq, dataUrl: null});
     } else if (process.env.NODE_ENV !== 'production') {
         handleValidationMessage(data, getVM());
     }

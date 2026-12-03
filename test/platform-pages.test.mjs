@@ -47,14 +47,15 @@ test('平台入口关闭「查看作品页面」按钮', () => {
 });
 
 // 致谢页是第三方链接的唯一合法去处（许可与署名），同时要给出对应源代码的地址（引擎是 GPL v3）。
-// 地址是构建变量：不设置时整段不显示，不留空链接。
-test('致谢页：源代码链接由构建变量给定，不设置则整段不显示', () => {
+// 地址是构建变量：不传（或传空串）回落到公开仓地址——对应源码 2026-12-03 起已在
+// github.com/sandro626/zhikong-block-engine 公开，credits 页默认就能给出合规链接。
+test('致谢页：源代码链接由构建变量给定，不传回落到公开仓地址', () => {
     const text = read('src/playground/credits/credits.jsx');
     assert.match(text, /\{process\.env\.PLATFORM_SOURCE_URL && \(/);
     assert.match(text, /href=\{process\.env\.PLATFORM_SOURCE_URL\}/);
-    // 0007 把变量规范成空串，所以这里的判断只认「非空」
+    // 0007 把变量规范成字符串；credits 里的判断只认「非空」，webpack 默认值保证未配置时非空
     const webpackConfig = read('webpack.config.js');
-    assert.match(webpackConfig, /'process\.env\.PLATFORM_SOURCE_URL': JSON\.stringify\(process\.env\.PLATFORM_SOURCE_URL \|\| ''\)/);
+    assert.match(webpackConfig, /'process\.env\.PLATFORM_SOURCE_URL': JSON\.stringify\(process\.env\.PLATFORM_SOURCE_URL \|\| 'https:\/\/github\.com\/sandro626\/zhikong-block-engine'\)/);
 });
 
 // 品牌名是构建变量：brand.js（HTML 模板用）与 webpack 常量（浏览器端代码用）取同一个环境变量，

@@ -428,6 +428,18 @@ test('requestProject / requestStageSnapshot 排在在途载入之后，不读清
     assert.deepEqual(sent.map(m => m.msg.type), ['ready', 'loadResult', 'projectPayload', 'stageSnapshot']);
 });
 
+test('快照拿不到也回包（终审 T9-③）：渲染器未建好与无 VM 都立即回 dataUrl:null', async () => {
+    const {vm, sent, deliver} = await boot();
+    vm.runtime.renderer = null; // 引擎已就绪但舞台渲染器还没建好（真实失效模式）
+    await deliver('requestStageSnapshot', {seq: 21});
+    window.__PLATFORM_VM = null; // 更极端：连 VM 都没有
+    await deliver('requestStageSnapshot', {seq: 22});
+    assert.deepEqual(sent.filter(m => m.msg.type === 'stageSnapshot').map(m => m.msg), [
+        {type: 'stageSnapshot', seq: 21, dataUrl: null},
+        {type: 'stageSnapshot', seq: 22, dataUrl: null}
+    ]);
+});
+
 test('没有界面闸门（独立运行）：ready 与载入只看 VM，不进也不退载入态', async () => {
     const {vm, log, sent, deliver} = await boot({gui: null, ready: false});
     assert.deepEqual(sent.map(m => m.msg.type), ['ready']);
