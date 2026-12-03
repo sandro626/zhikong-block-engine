@@ -1,3 +1,25 @@
+# 智控 block engine
+
+「智控」创作平台的积木编程引擎。本仓是 [TurboWarp](https://turbowarp.org/) 的 [scratch-gui](https://github.com/TurboWarp/scratch-gui) 分叉（GNU GPL-3.0），以 iframe 形式嵌入平台页面，通过 postMessage 通话层（`src/platform/bridge.js`）与平台交互。本仓即该引擎对外提供时的完整对应源码，依 GPL v3 义务公开发布。
+
+English: this is the complete corresponding source of the block-programming engine served by the Zhikong platform. It is a fork of TurboWarp/scratch-gui, published under GNU GPL v3 to fulfill the license's source-availability obligation.
+
+## 与上游的关系
+
+- 基点：TurboWarp/scratch-gui commit `9cd47f1d451aff980f41de6038df15a7547a4580`（钉死在 `VERSION`，依赖经 `package-lock.json` 锁定）
+- 对上游的改动以 patch-package 形式集中在 `patches/`（编号即台账，逐件说明见 `patches/README.md`）；新增的平台侧代码在 `src/platform/`、`validation/`、`platform-tools/`
+- 界面品牌已按 TurboWarp 商标政策更名为「智控」；TurboWarp 与 Scratch 名称、商标归各自所有者，不随本仓再许可
+
+## 构建
+
+与上游 scratch-gui 相同：`npm install`（自动应用 `patches/`）后 `npm run build`。平台相关构建变量（`PLATFORM_SOURCE_URL`、`PLATFORM_ASSET_HOST`、品牌名等）见 `webpack.config.js` 与 `patches/0007`、`0010`、`0011`。
+
+## License
+
+TurboWarp 对 Scratch 的修改以 GNU GPL v3 授权（见 LICENSE）；本仓的修改同样以 GPL v3 发布。以下保留的 scratch-gui 原始 BSD 许可为上游要求保留，非本仓许可。
+
+---
+
 scratch-gui modified for use in [TurboWarp](https://turbowarp.org/)
 
 ## Setup
